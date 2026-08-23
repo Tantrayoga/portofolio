@@ -8,9 +8,10 @@
 
 export const person = {
   name: "Ariel Tantrayoga Pinaringan",
+  firstName: "Ariel",
   shortName: "Tantra",
   identity:
-    "Third-year Computer Science + Data Science at the University of Toronto. Backend engineering and applied machine learning.",
+    "Third-year CS + Data Science at the University of Toronto. Backend engineering and applied machine learning.",
   places: ["Toronto, CA", "Temanggung, ID"],
 } as const;
 

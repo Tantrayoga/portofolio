@@ -10,29 +10,31 @@ import {
   useTransform,
 } from "framer-motion";
 
-export type HoverPoint = { x: number; y: number } | null;
-
 /*
-  Motion design — the point is that it reads as *attention*, not as a puppet.
+  Motion design.
 
-  Two things make the difference:
+  The avatar follows the real cursor, not discrete hover targets. Two things
+  keep it reading as attention rather than a puppet on a string:
 
   1. Eyes lead, head follows. The pupil spring is much faster than the head
-     spring, so a glance starts at the eyes and the head catches up ~120ms
-     later. That stagger is what real looking feels like.
-  2. Nothing overshoots. Both springs sit at or just past critical damping
-     (zeta >= 1), so the head arrives and stops rather than wobbling.
-     An overshooting head is worse than no tracking at all.
+     spring, so a glance starts at the eyes and the head catches up.
+  2. Nothing overshoots. Both springs sit at or past critical damping, so the
+     head arrives and stops instead of wobbling.
+
+  If the cursor goes still for a while it drifts back to a idle sway, so it
+  never looks frozen mid-stare.
 */
-const EYE_SPRING = { stiffness: 300, damping: 30, mass: 0.5 }; // zeta ~1.22
-const HEAD_SPRING = { stiffness: 110, damping: 22, mass: 1.1 }; // zeta ~1.00
+const EYE_SPRING = { stiffness: 320, damping: 32, mass: 0.5 }; // zeta ~1.27
+const HEAD_SPRING = { stiffness: 105, damping: 22, mass: 1.1 }; // zeta ~1.03
 const MOOD_SPRING = { stiffness: 90, damping: 18, mass: 0.8 };
 
-function clamp(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, value));
+const IDLE_AFTER_MS = 2600;
+
+function clamp(v: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, v));
 }
 
-export default function Avatar({ target }: { target: HoverPoint }) {
+export default function Avatar({ smiling = false }: { smiling?: boolean }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
 
@@ -41,7 +43,7 @@ export default function Avatar({ target }: { target: HoverPoint }) {
   const rawHeadX = useMotionValue(0);
   const rawHeadY = useMotionValue(0);
   const rawHeadRotate = useMotionValue(0);
-  const rawEngagement = useMotionValue(0);
+  const rawMood = useMotionValue(0);
   const rawIdleAmp = useMotionValue(1);
 
   const pupilX = useSpring(rawPupilX, EYE_SPRING);
@@ -49,19 +51,27 @@ export default function Avatar({ target }: { target: HoverPoint }) {
   const headTurn = useSpring(rawHeadX, HEAD_SPRING);
   const headTilt = useSpring(rawHeadY, HEAD_SPRING);
   const headRotate = useSpring(rawHeadRotate, HEAD_SPRING);
-  const engagement = useSpring(rawEngagement, MOOD_SPRING);
+  const mood = useSpring(rawMood, MOOD_SPRING);
   const idleAmp = useSpring(rawIdleAmp, MOOD_SPRING);
 
-  // Idle drift: two slow, mutually prime sine waves so the loop never
-  // visibly repeats. Amplitude falls to zero while a link is hovered.
   const idleYaw = useMotionValue(0);
   const idlePitch = useMotionValue(0);
+  const lastMove = useRef(0);
 
   useAnimationFrame((t) => {
     if (reduceMotion) return;
     const s = t / 1000;
-    idleYaw.set(Math.sin(s / 3.7) * 2.4);
-    idlePitch.set(Math.sin(s / 4.9 + 1.3) * 1.2);
+    idleYaw.set(Math.sin(s / 3.7) * 2.6);
+    idlePitch.set(Math.sin(s / 4.9 + 1.3) * 1.3);
+    // Fall back to the idle sway once the cursor has been still a while.
+    if (lastMove.current && performance.now() - lastMove.current > IDLE_AFTER_MS) {
+      rawIdleAmp.set(1);
+      rawPupilX.set(0);
+      rawPupilY.set(0);
+      rawHeadX.set(0);
+      rawHeadY.set(0);
+      rawHeadRotate.set(0);
+    }
   });
 
   const headX = useTransform(
@@ -77,81 +87,66 @@ export default function Avatar({ target }: { target: HoverPoint }) {
     ([r, i, a]) => (r as number) + (i as number) * (a as number) * 0.45,
   );
 
-  const browLift = useTransform(engagement, (v) => v * -2);
-  const smileOpacity = engagement;
-  const neutralOpacity = useTransform(engagement, (v) => 1 - v);
+  const browLift = useTransform(mood, (v) => v * -2.2);
+  const smileOpacity = mood;
+  const neutralOpacity = useTransform(mood, (v) => 1 - v);
+  const cheekOpacity = useTransform(mood, (v) => v * 0.5);
 
   useEffect(() => {
-    // The brief requires tracking to stop under reduced-motion. Framer's
-    // transforms ignore the CSS media block, so bail out here instead.
+    rawMood.set(smiling ? 1 : 0);
+  }, [smiling, rawMood]);
+
+  useEffect(() => {
     if (reduceMotion) return;
 
-    const update = () => {
-      const active = !!target;
-      rawIdleAmp.set(active ? 0 : 1);
-      rawEngagement.set(active ? 1 : 0);
+    const onMove = (e: PointerEvent) => {
+      const el = rootRef.current;
+      if (!el) return;
+      lastMove.current = performance.now();
+      rawIdleAmp.set(0);
 
-      if (!active || !rootRef.current) {
-        rawPupilX.set(0);
-        rawPupilY.set(0);
-        rawHeadX.set(0);
-        rawHeadY.set(0);
-        rawHeadRotate.set(0);
-        return;
-      }
-
-      const rect = rootRef.current.getBoundingClientRect();
+      const rect = el.getBoundingClientRect();
       const originX = rect.left + rect.width / 2;
-      const originY = rect.top + rect.height * 0.38;
-      const dx = target.x - originX;
-      const dy = target.y - originY;
+      const originY = rect.top + rect.height * 0.4;
+      const dx = e.clientX - originX;
+      const dy = e.clientY - originY;
 
-      // Deliberately not a unit vector. The destinations sit below and beside
-      // the avatar, so a physically accurate angle would barely turn the head.
-      // Normalising each axis independently exaggerates the horizontal, which
-      // is what actually reads as "looking over at that one".
-      const nx = clamp(dx / 220, -1, 1);
-      const ny = clamp(dy / 280, -1, 1);
+      // Normalised per axis against the viewport, so the full range of the
+      // head turn is reachable wherever the cursor is on screen.
+      const nx = clamp(dx / (window.innerWidth * 0.42), -1, 1);
+      const ny = clamp(dy / (window.innerHeight * 0.5), -1, 1);
 
-      rawPupilX.set(nx * 11);
+      rawPupilX.set(nx * 9);
       rawPupilY.set(ny * 6);
-      rawHeadX.set(nx * 24);
-      rawHeadY.set(ny * 15);
-      rawHeadRotate.set(nx * 13);
+      rawHeadX.set(nx * 22);
+      rawHeadY.set(ny * 14);
+      rawHeadRotate.set(nx * 12);
     };
 
-    update();
-    window.addEventListener("resize", update, { passive: true });
-    window.addEventListener("scroll", update, { passive: true });
-    return () => {
-      window.removeEventListener("resize", update);
-      window.removeEventListener("scroll", update);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target, reduceMotion]);
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => window.removeEventListener("pointermove", onMove);
+  }, [reduceMotion, rawPupilX, rawPupilY, rawHeadX, rawHeadY, rawHeadRotate, rawIdleAmp]);
 
-  const blink = reduceMotion
-    ? undefined
-    : "blink 6.2s ease-in-out infinite";
+  const blink = reduceMotion ? undefined : "blink 6.4s ease-in-out infinite";
 
   return (
-    <div ref={rootRef} className="w-full h-full select-none">
+    <div ref={rootRef} className="h-full w-full select-none">
       <svg
         viewBox="0 0 400 480"
-        className="w-full h-full overflow-visible"
+        className="h-full w-full"
         role="img"
-        aria-label="Illustrated avatar of Tantra"
+        aria-label="Illustrated avatar of Ariel"
       >
         <defs>
           <clipPath id="eyeL-clip">
-            <ellipse cx="160" cy="192" rx="21" ry="15" />
+            <ellipse cx="160" cy="200" rx="21" ry="15.5" />
           </clipPath>
           <clipPath id="eyeR-clip">
-            <ellipse cx="240" cy="192" rx="21" ry="15" />
+            <ellipse cx="240" cy="200" rx="21" ry="15.5" />
           </clipPath>
         </defs>
 
-        {/* torso — static, slow breathing loop */}
+        {/* torso — slow breathing loop */}
         <g
           style={{
             animation: reduceMotion
@@ -160,129 +155,162 @@ export default function Avatar({ target }: { target: HoverPoint }) {
             transformOrigin: "200px 480px",
           }}
         >
-          {/* neck sits under the shirt so the collar edge reads cleanly */}
           <path
-            d="M 176 300 Q 200 322 224 300 L 226 348 Q 200 360 174 348 Z"
-            fill="#c4854f"
+            d="M 176 300 Q 200 322 224 300 L 226 352 Q 200 364 174 352 Z"
+            fill="#c08355"
           />
-          {/* shoulders run past the frame so the circular crop stays filled */}
+          {/* taupe crew tee */}
           <path
-            d="M 118 320 Q 200 296 282 320 Q 372 342 378 480 L 22 480 Q 28 342 118 320 Z"
-            fill="#2e3b5c"
+            d="M 116 328 Q 200 302 284 328 Q 372 350 378 480 L 22 480 Q 28 350 116 328 Z"
+            fill="#b9aa9c"
           />
-          {/* collar opening */}
           <path
-            d="M 170 322 Q 200 350 230 322 Q 200 336 170 322 Z"
-            fill="#26314d"
+            d="M 166 330 Q 200 360 234 330 Q 200 346 166 330 Z"
+            fill="#a3947f"
           />
+          {/* silver chain and cross */}
+          <path
+            d="M 178 340 Q 190 374 200 394"
+            fill="none"
+            stroke="#c9ced4"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
+          <path
+            d="M 222 340 Q 210 374 200 394"
+            fill="none"
+            stroke="#c9ced4"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
+          <g transform="translate(200 406)">
+            <rect x="-3" y="-11" width="6" height="23" rx="1.6" fill="#d3d8dd" />
+            <rect x="-9.5" y="-4.5" width="19" height="6" rx="1.6" fill="#d3d8dd" />
+          </g>
         </g>
 
-        {/* head — turns toward the hovered destination */}
+        {/* head — follows the cursor */}
         <motion.g style={{ x: headX, y: headY, rotate: headRotateFinal }}>
-          {/* hair, back mass */}
+          {/* hair, back mass — thick with real volume on top */}
           <path
-            d="M 108 212 Q 96 120 148 88 Q 200 62 252 88 Q 304 120 292 212 Q 292 150 260 150 Q 258 100 200 100 Q 142 100 140 150 Q 108 150 108 212 Z"
-            fill="#171b2e"
+            d="M 104 218 Q 88 116 144 80 Q 200 50 256 80 Q 312 116 296 218 Q 298 148 264 142 Q 258 92 200 92 Q 142 92 136 142 Q 102 148 104 218 Z"
+            fill="#15100e"
           />
 
-          <ellipse cx="112" cy="198" rx="13" ry="21" fill="#c4854f" />
-          <ellipse cx="288" cy="198" rx="13" ry="21" fill="#c4854f" />
+          <ellipse cx="120" cy="210" rx="12.5" ry="19" fill="#c08355" />
+          <ellipse cx="280" cy="210" rx="12.5" ry="19" fill="#c08355" />
 
           {/* face */}
           <path
-            d="M 200 92 Q 278 92 284 178 Q 288 234 264 270 Q 236 298 200 298 Q 164 298 136 270 Q 112 234 116 178 Q 122 92 200 92 Z"
-            fill="#d99a68"
+            d="M 200 104 Q 272 104 278 190 Q 282 244 258 276 Q 232 302 200 302 Q 168 302 142 276 Q 118 244 122 190 Q 128 104 200 104 Z"
+            fill="#d9a074"
           />
+          {/* soft jaw shading keeps it from reading flat */}
           <path
-            d="M 136 252 Q 168 294 200 298 Q 232 294 264 252 Q 234 280 200 282 Q 166 280 136 252 Z"
-            fill="#c4854f"
-            opacity="0.4"
+            d="M 144 256 Q 172 296 200 302 Q 228 296 256 256 Q 230 284 200 286 Q 170 284 144 256 Z"
+            fill="#c08355"
+            opacity="0.32"
           />
 
-          {/* fringe */}
-          <path
-            d="M 118 160 Q 112 108 160 92 Q 150 118 158 140 Q 140 130 132 158 Z"
-            fill="#171b2e"
-          />
-          <path
-            d="M 150 152 Q 148 100 200 90 Q 246 90 262 130 Q 236 110 210 118 Q 224 134 220 152 Q 196 120 176 132 Q 184 146 178 158 Q 164 136 150 152 Z"
-            fill="#171b2e"
-          />
-          <path
-            d="M 250 132 Q 278 120 284 160 Q 272 140 258 148 Z"
-            fill="#171b2e"
-          />
+          {/* cheeks warm slightly with the smile */}
+          <motion.g style={{ opacity: cheekOpacity }}>
+            <ellipse cx="148" cy="240" rx="17" ry="10" fill="#c9724f" opacity="0.5" />
+            <ellipse cx="252" cy="240" rx="17" ry="10" fill="#c9724f" opacity="0.5" />
+          </motion.g>
 
+          {/*
+            Fringe: a few large, uneven locks sweeping across the forehead
+            rather than repeated scallops — repeated identical curves read as a
+            bowl cut, uneven ones read as hair.
+          */}
+          <path
+            d="M 114 186 Q 104 104 172 80 Q 234 64 280 96 Q 308 116 302 198 Q 298 158 284 152 Q 256 126 226 150 Q 194 122 162 154 Q 138 144 126 168 Q 118 170 114 186 Z"
+            fill="#15100e"
+          />
+          {/* loose locks on top for the messy texture */}
+          <path d="M 148 98 Q 188 72 218 92 Q 188 84 164 106 Z" fill="#15100e" />
+          <path d="M 212 88 Q 250 74 272 104 Q 244 88 224 102 Z" fill="#15100e" />
+          <path d="M 176 74 Q 200 60 224 72 Q 200 70 188 82 Z" fill="#15100e" />
+
+          {/* thick, fairly straight brows */}
           <motion.g style={{ y: browLift }}>
             <path
-              d="M 140 168 Q 158 158 180 165"
+              d="M 136 172 Q 159 161 184 169"
               fill="none"
-              stroke="#171b2e"
-              strokeWidth="5.5"
+              stroke="#15100e"
+              strokeWidth="7"
               strokeLinecap="round"
             />
             <path
-              d="M 220 165 Q 242 158 260 168"
+              d="M 216 169 Q 241 161 264 172"
               fill="none"
-              stroke="#171b2e"
-              strokeWidth="5.5"
+              stroke="#15100e"
+              strokeWidth="7"
               strokeLinecap="round"
             />
           </motion.g>
 
           {/* eyes */}
           <g>
-            <ellipse cx="160" cy="192" rx="21" ry="15" fill="#ffffff" />
+            <ellipse cx="160" cy="200" rx="21" ry="15.5" fill="#ffffff" />
             <g clipPath="url(#eyeL-clip)">
               <motion.g style={{ x: pupilX, y: pupilY }}>
-                <circle cx="160" cy="192" r="9" fill="#1a1410" />
-                <circle cx="163.4" cy="188" r="2.6" fill="#ffffff" />
+                <circle cx="160" cy="200" r="11" fill="#241a14" />
+                <circle cx="163.6" cy="195.8" r="3" fill="#ffffff" />
               </motion.g>
+              {/* lid: collapsed at rest, snaps shut on the blink */}
+              <ellipse
+                cx="160"
+                cy="200"
+                rx="22"
+                ry="17"
+                fill="#d9a074"
+                style={{ animation: blink, transformOrigin: "160px 184px" }}
+              />
             </g>
-            <path
-              d="M 139 192 Q 160 177 181 192 Q 160 185 139 192 Z"
-              fill="#d99a68"
-              style={{ animation: blink, transformOrigin: "160px 180px" }}
-            />
           </g>
           <g>
-            <ellipse cx="240" cy="192" rx="21" ry="15" fill="#ffffff" />
+            <ellipse cx="240" cy="200" rx="21" ry="15.5" fill="#ffffff" />
             <g clipPath="url(#eyeR-clip)">
               <motion.g style={{ x: pupilX, y: pupilY }}>
-                <circle cx="240" cy="192" r="9" fill="#1a1410" />
-                <circle cx="243.4" cy="188" r="2.6" fill="#ffffff" />
+                <circle cx="240" cy="200" r="11" fill="#241a14" />
+                <circle cx="243.6" cy="195.8" r="3" fill="#ffffff" />
               </motion.g>
+              <ellipse
+                cx="240"
+                cy="200"
+                rx="22"
+                ry="17"
+                fill="#d9a074"
+                style={{ animation: blink, transformOrigin: "240px 184px" }}
+              />
             </g>
-            <path
-              d="M 219 192 Q 240 177 261 192 Q 240 185 219 192 Z"
-              fill="#d99a68"
-              style={{ animation: blink, transformOrigin: "240px 180px" }}
-            />
           </g>
 
+          {/* small rounded nose */}
           <path
-            d="M 197 202 Q 193 216 199 222 Q 203 224 207 221"
+            d="M 198 220 Q 194 233 201 238 Q 206 240 210 235"
             fill="none"
-            stroke="#a86b3c"
-            strokeWidth="2.5"
+            stroke="#b07a4d"
+            strokeWidth="2.6"
             strokeLinecap="round"
             opacity="0.65"
           />
 
-          {/* mouth: neutral <-> smile crossfade, driven by engagement */}
+          {/* mouth: neutral <-> smile crossfade */}
           <motion.path
-            d="M 181 252 Q 200 256 219 252"
+            d="M 185 260 Q 200 264 215 260"
             fill="none"
-            stroke="#8f4d38"
+            stroke="#8d4f3c"
             strokeWidth="4"
             strokeLinecap="round"
             style={{ opacity: neutralOpacity }}
           />
           <motion.path
-            d="M 178 250 Q 200 265 222 250"
+            d="M 180 256 Q 200 275 220 256"
             fill="none"
-            stroke="#8f4d38"
-            strokeWidth="4"
+            stroke="#8d4f3c"
+            strokeWidth="4.2"
             strokeLinecap="round"
             style={{ opacity: smileOpacity }}
           />

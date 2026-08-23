@@ -1,101 +1,45 @@
 "use client";
 
-import { useState } from "react";
-import Avatar, { type HoverPoint } from "./avatar";
-import NavRow, { type Destination } from "./nav-row";
-import { links, person } from "@/lib/content";
-
-const destinations: Destination[] = [
-  {
-    index: "01",
-    label: "Projects",
-    href: "/projects",
-    note: "Trade networks, shelter forecasting, and a travel planner in Java.",
-  },
-  {
-    index: "02",
-    label: "Skills",
-    href: "/skills",
-    note: "An interactive map of what I work with, and where I've used it.",
-  },
-  {
-    index: "03",
-    label: "About",
-    href: "/about",
-    note: "Temanggung to Toronto, in six chapters.",
-  },
-  {
-    index: "04",
-    label: "Contact",
-    href: `mailto:${links.email}`,
-    note: "Open to SWE and data internships.",
-    external: true,
-  },
-];
+import { useEffect, useState } from "react";
+import Avatar from "./avatar";
+import HomeChat from "./home-chat";
+import { person } from "@/lib/content";
 
 export default function HomeScene() {
-  const [target, setTarget] = useState<HoverPoint>(null);
+  const [smiling, setSmiling] = useState(false);
+
+  // The homepage is a single screen — nothing below the fold to reach.
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, []);
 
   return (
-    <>
-      <section className="grid items-center gap-10 lg:grid-cols-[19rem_1fr] lg:gap-16">
-        <div
-          className="rise relative mx-auto aspect-square w-56 sm:w-64 lg:mx-0 lg:w-full"
-          style={{ animationDelay: "60ms" }}
-        >
-          <div className="absolute inset-0 rounded-full border border-rule bg-card" />
-          <div className="absolute inset-0 flex items-end justify-center overflow-hidden rounded-full">
-            <div className="aspect-[5/6] w-[92%] translate-y-[7%]">
-              <Avatar target={target} />
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-col items-start gap-6">
-          <h1
-            className="t-display rise text-balance"
-            style={{ animationDelay: "120ms" }}
-          >
-            {person.name}
-          </h1>
-          <p
-            className="t-lead rise max-w-[52ch]"
-            style={{ animationDelay: "180ms" }}
-          >
-            {person.identity}
-          </p>
-          <ul
-            className="rise flex flex-wrap gap-2"
-            style={{ animationDelay: "240ms" }}
-          >
-            {person.places.map((place) => (
-              <li
-                key={place}
-                className="t-meta rounded-full border border-rule bg-card px-3 py-1"
-              >
-                {place}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <nav
-        aria-label="Sections"
-        className="rise flex flex-col gap-6"
-        style={{ animationDelay: "300ms" }}
+    <section className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 px-6 py-6 text-center">
+      <div
+        className="rise h-32 w-32 shrink-0 sm:h-44 sm:w-44 lg:h-52 lg:w-52"
+        style={{ animationDelay: "60ms" }}
       >
-        <h2 className="t-eyebrow">Where to next</h2>
-        <div className="flex flex-col border-b border-rule">
-          {destinations.map((destination) => (
-            <NavRow
-              key={destination.label}
-              destination={destination}
-              onTarget={setTarget}
-            />
-          ))}
-        </div>
-      </nav>
-    </>
+        <Avatar smiling={smiling} />
+      </div>
+
+      <div
+        className="rise flex flex-col items-center gap-2"
+        style={{ animationDelay: "130ms" }}
+      >
+        <h1 className="t-page">Hi, I&apos;m {person.firstName}.</h1>
+        <p className="t-lead max-w-[46ch] text-balance">{person.identity}</p>
+      </div>
+
+      <div
+        className="rise flex w-full justify-center"
+        style={{ animationDelay: "200ms" }}
+      >
+        <HomeChat onHoverChange={setSmiling} />
+      </div>
+    </section>
   );
 }
