@@ -1,89 +1,110 @@
 @import "tailwindcss";
 
 /*
-  "Nila" — Javanese indigo.
-  Central Java is batik country, and its traditional dye pair is indigo (nila)
-  with turmeric. That's the palette: a deep indigo ground, warm ivory type, and
-  a single earthy turmeric accent used only for state — never as decoration.
+  Light editorial. Cool paper rather than cream, ink rather than black, and a
+  single cobalt accent that carries every interactive state.
+
+  The four category hues exist for one reason: the Skills graph clusters by
+  category, and that clustering has to be readable at a glance. They appear
+  nowhere else on the site.
 */
 :root {
-  --ground: #0f1626; /* page */
-  --surface: #16203a; /* raised tiles */
-  --line: #24314f; /* borders, rules */
-  --ivory: #f3f0e7; /* primary text  — 16.0:1 on ground */
-  --mist: #a3afc6; /* secondary text —  8.2:1 on ground */
-  --turmeric: #e3a93c; /* accent         —  8.6:1 on ground */
+  --paper: #f6f7f9; /* page                                    */
+  --card: #ffffff; /* raised surfaces                          */
+  --ink: #10141c; /* primary text   — 17.1:1 on paper          */
+  --graphite: #565e6e; /* secondary text —  6.0:1 on paper      */
+  --rule: #dfe3e9; /* borders, hairlines                       */
+  --accent: #1f4fd8; /* the only accent —  6.2:1 on paper      */
+
+  /* Skills graph clusters only. */
+  --cat-lang: #1f4fd8;
+  --cat-backend: #0b7268;
+  --cat-data: #9b2c6f;
+  --cat-db: #8a5a16;
 }
 
 @theme inline {
-  --color-ground: var(--ground);
-  --color-surface: var(--surface);
-  --color-line: var(--line);
-  --color-ivory: var(--ivory);
-  --color-mist: var(--mist);
-  --color-turmeric: var(--turmeric);
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-graphite: var(--graphite);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
 
-  --font-display: var(--font-fraunces);
-  --font-sans: var(--font-public-sans);
-  --font-mono: var(--font-plex-mono);
+  --font-display: var(--font-instrument);
+  --font-sans: var(--font-archivo);
+  --font-mono: var(--font-jetbrains);
 }
 
 html {
-  background: var(--ground);
-  /* Keep the scrollbar gutter reserved so short pages don't shift the layout. */
+  background: var(--paper);
   scrollbar-gutter: stable;
 }
 
 body {
-  background: var(--ground);
-  color: var(--ivory);
+  background: var(--paper);
+  color: var(--ink);
   font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   font-size: 1rem;
-  line-height: 1.7;
+  line-height: 1.65;
   -webkit-font-smoothing: antialiased;
 }
 
-/* One visible focus treatment, everywhere. */
 :focus-visible {
-  outline: 2px solid var(--turmeric);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
   border-radius: 3px;
 }
 
 ::selection {
-  background: var(--turmeric);
-  color: var(--ground);
+  background: var(--accent);
+  color: #fff;
 }
 
-/* --- Type scale -------------------------------------------------------- */
+/* --- Type scale --------------------------------------------------------- */
+/* In the components layer so Tailwind utilities can still override colour.  */
 
-/*
-  These live in the components layer so Tailwind's utilities layer still wins.
-  Without it, the `color` below beats a `text-turmeric` on the same element.
-*/
 @layer components {
   .t-display {
     font-family: var(--font-display), Georgia, serif;
-    font-weight: 600;
-    font-size: clamp(2.375rem, 5.6vw, 4rem);
-    line-height: 0.98;
-    letter-spacing: -0.032em;
-  }
-
-  .t-title {
-    font-family: var(--font-display), Georgia, serif;
-    font-weight: 600;
-    font-size: clamp(1.75rem, 4vw, 2.5rem);
-    line-height: 1.1;
-    letter-spacing: -0.025em;
-  }
-
-  .t-tile {
-    font-family: var(--font-display), Georgia, serif;
-    font-weight: 600;
-    font-size: 1.5rem;
-    line-height: 1.15;
+    font-weight: 400;
+    font-size: clamp(2.75rem, 7vw, 5.25rem);
+    line-height: 0.95;
     letter-spacing: -0.02em;
+  }
+
+  /* Sub-page h1. Deliberately smaller than the homepage name, which is the
+     only place the full display size earns its space. */
+  .t-page {
+    font-family: var(--font-display), Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(2.25rem, 4.4vw, 3.5rem);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+  }
+
+  .t-chapter {
+    font-family: var(--font-display), Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(1.875rem, 4vw, 2.75rem);
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+  }
+
+  .t-row {
+    font-family: var(--font-display), Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+  }
+
+  .t-card {
+    font-family: var(--font-display), Georgia, serif;
+    font-weight: 400;
+    font-size: 1.5rem;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
   }
 
   .t-eyebrow {
@@ -91,25 +112,41 @@ body {
     font-size: 0.6875rem;
     font-weight: 500;
     text-transform: uppercase;
-    letter-spacing: 0.2em;
-    color: var(--mist);
+    letter-spacing: 0.18em;
+    color: var(--graphite);
   }
 
   .t-lead {
-    font-size: clamp(1.0625rem, 1.6vw, 1.1875rem);
-    line-height: 1.65;
-    color: var(--mist);
+    font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
+    line-height: 1.6;
+    color: var(--graphite);
+  }
+
+  .t-body {
+    font-size: 1.0625rem;
+    line-height: 1.75;
+    max-width: 68ch;
   }
 
   .t-meta {
     font-family: var(--font-mono), ui-monospace, monospace;
     font-size: 0.75rem;
     letter-spacing: 0.02em;
-    color: var(--mist);
+    color: var(--graphite);
+  }
+
+  /* Big pulled statistic used through the About chapters. */
+  .t-stat {
+    font-family: var(--font-display), Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(2.5rem, 5vw, 3.75rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--accent);
   }
 }
 
-/* --- Motion ------------------------------------------------------------ */
+/* --- Motion ------------------------------------------------------------- */
 
 @keyframes rise {
   from {
@@ -148,9 +185,9 @@ body {
 }
 
 /*
-  The brief requires tracking and entrance motion to stop here. CSS covers the
-  keyframes; the avatar's spring tracking is disabled in JS via useReducedMotion,
-  since transforms driven by Framer Motion don't respond to this block.
+  Avatar tracking, graph drift and scroll reveals are all additionally gated in
+  JS via useReducedMotion — Framer transforms and the force simulation don't
+  respond to this block.
 */
 @media (prefers-reduced-motion: reduce) {
   *,

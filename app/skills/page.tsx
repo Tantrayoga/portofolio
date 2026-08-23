@@ -1,42 +1,38 @@
 import type { Metadata } from "next";
-import PageShell from "@/components/page-shell";
-import { skillGroups } from "@/lib/content";
+import SiteHeader from "@/components/site-header";
+import SiteFooter from "@/components/site-footer";
+import SkillGraph from "@/components/skill-graph";
 
 export const metadata: Metadata = {
   title: "Skills",
   description:
-    "Languages, backend and systems, data and ML, databases and tools.",
+    "An interactive map of the languages, systems and tools Ariel Tantrayoga works with, linked to the projects that used them.",
 };
 
 export default function Page() {
   return (
-    <PageShell
-      title="Skills"
-      current="/skills"
-      intro="Trimmed to what I can defend in depth — no padding."
-    >
-      <div className="flex flex-col">
-        {skillGroups.map((group, index) => (
-          <section
-            key={group.label}
-            className={`grid gap-x-10 gap-y-4 py-8 sm:grid-cols-[10rem_1fr] ${
-              index > 0 ? "border-t border-line" : ""
-            }`}
-          >
-            <h2 className="t-eyebrow sm:pt-2">{group.label}</h2>
-            <ul className="flex flex-wrap gap-2">
-              {group.items.map((item) => (
-                <li
-                  key={item}
-                  className="rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm"
-                >
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
-    </PageShell>
+    <>
+      <SiteHeader current="/skills" />
+
+      <main
+        id="main"
+        className="mx-auto w-full max-w-5xl flex-1 px-6 py-14 sm:px-8 sm:py-16"
+      >
+        <div className="rise flex max-w-[54ch] flex-col gap-5">
+          <p className="t-eyebrow">Skills</p>
+          <h1 className="t-page">What I work with</h1>
+          <p className="t-lead">
+            Grouped by category and connected to the work. Trimmed to what I can
+            defend in depth — nothing padded.
+          </p>
+        </div>
+
+        <div className="mt-12 sm:mt-14">
+          <SkillGraph />
+        </div>
+      </main>
+
+      <SiteFooter />
+    </>
   );
 }

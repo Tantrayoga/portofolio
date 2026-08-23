@@ -9,11 +9,10 @@ export type Destination = {
   label: string;
   href: string;
   note: string;
-  span: "wide" | "narrow";
   external?: boolean;
 };
 
-export default function NavTile({
+export default function NavRow({
   destination,
   onTarget,
 }: {
@@ -22,7 +21,7 @@ export default function NavTile({
 }) {
   const ref = useRef<HTMLAnchorElement>(null);
 
-  // Report the tile's centre so the avatar has something to look at.
+  // Report the row's centre so the avatar has somewhere to look.
   const report = () => {
     const rect = ref.current?.getBoundingClientRect();
     if (!rect) return;
@@ -30,13 +29,8 @@ export default function NavTile({
   };
   const clear = () => onTarget(null);
 
-  const className = [
-    destination.span === "wide" ? "sm:col-span-2" : "sm:col-span-1",
-    "group relative flex flex-col justify-between gap-6 rounded-2xl",
-    "border border-line bg-surface p-6 sm:p-7 min-h-[9.5rem]",
-    "transition-[transform,border-color] duration-300 ease-out",
-    "hover:-translate-y-0.5 hover:border-turmeric",
-  ].join(" ");
+  const className =
+    "group grid grid-cols-[2.5rem_1fr_auto] items-baseline gap-x-4 sm:gap-x-8 border-t border-rule py-7 sm:py-8 transition-colors duration-300 hover:border-accent";
 
   const handlers = {
     onMouseEnter: report,
@@ -47,20 +41,22 @@ export default function NavTile({
 
   const inner = (
     <>
-      <span className="t-meta text-turmeric">{destination.index}</span>
+      <span className="t-meta transition-colors duration-300 group-hover:text-accent">
+        {destination.index}
+      </span>
       <span className="flex flex-col gap-1.5">
-        <span className="t-tile flex items-center gap-2">
+        <span className="t-row transition-colors duration-300 group-hover:text-accent">
           {destination.label}
-          <span
-            aria-hidden
-            className="text-turmeric opacity-0 -translate-x-2 transition-all duration-300 ease-out group-hover:opacity-100 group-hover:translate-x-0"
-          >
-            →
-          </span>
         </span>
-        <span className="text-sm text-mist leading-relaxed max-w-[42ch]">
+        <span className="text-[0.9375rem] text-graphite max-w-[62ch] text-pretty">
           {destination.note}
         </span>
+      </span>
+      <span
+        aria-hidden
+        className="text-xl text-accent opacity-0 -translate-x-2 transition-all duration-300 ease-out group-hover:opacity-100 group-hover:translate-x-0"
+      >
+        →
       </span>
     </>
   );

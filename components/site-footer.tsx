@@ -8,8 +8,8 @@ const external = [
 
 export default function SiteFooter() {
   return (
-    <footer className="border-t border-line">
-      <div className="mx-auto w-full max-w-5xl px-6 sm:px-8 py-10 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-6">
+    <footer className="border-t border-rule">
+      <div className="mx-auto flex w-full max-w-5xl flex-col-reverse gap-6 px-6 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <p className="t-meta">
           © {new Date().getFullYear()} {person.name}
         </p>
@@ -20,7 +20,7 @@ export default function SiteFooter() {
                 href={link.href}
                 target={link.href.startsWith("mailto:") ? undefined : "_blank"}
                 rel="noopener noreferrer"
-                className="text-sm text-mist hover:text-turmeric transition-colors duration-200"
+                className="text-sm text-graphite transition-colors duration-200 hover:text-accent"
               >
                 {link.label}
               </a>

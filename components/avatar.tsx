@@ -232,11 +232,11 @@ export default function Avatar({ target }: { target: HoverPoint }) {
 
           {/* eyes */}
           <g>
-            <ellipse cx="160" cy="192" rx="21" ry="15" fill="#f3f0e7" />
+            <ellipse cx="160" cy="192" rx="21" ry="15" fill="#ffffff" />
             <g clipPath="url(#eyeL-clip)">
               <motion.g style={{ x: pupilX, y: pupilY }}>
                 <circle cx="160" cy="192" r="9" fill="#1a1410" />
-                <circle cx="163.4" cy="188" r="2.6" fill="#f3f0e7" />
+                <circle cx="163.4" cy="188" r="2.6" fill="#ffffff" />
               </motion.g>
             </g>
             <path
@@ -246,11 +246,11 @@ export default function Avatar({ target }: { target: HoverPoint }) {
             />
           </g>
           <g>
-            <ellipse cx="240" cy="192" rx="21" ry="15" fill="#f3f0e7" />
+            <ellipse cx="240" cy="192" rx="21" ry="15" fill="#ffffff" />
             <g clipPath="url(#eyeR-clip)">
               <motion.g style={{ x: pupilX, y: pupilY }}>
                 <circle cx="240" cy="192" r="9" fill="#1a1410" />
-                <circle cx="243.4" cy="188" r="2.6" fill="#f3f0e7" />
+                <circle cx="243.4" cy="188" r="2.6" fill="#ffffff" />
               </motion.g>
             </g>
             <path

@@ -1,14 +1,16 @@
 /**
- * Single source of truth for site content.
+ * Single source of truth.
  *
- * The About / Skills / Projects pages read from here, so adding the stock
- * analysis app (or a new skill group) is a data edit, not a component edit.
+ * Skills, projects and the edges between them all live here, so the Skills
+ * graph, the skill->project filtering and the project cards can never drift
+ * out of sync. Adding the stock analysis app is a data edit, nothing more.
  */
 
 export const person = {
   name: "Ariel Tantrayoga Pinaringan",
   shortName: "Tantra",
-  identity: "Third-year CS + Data Science at U of T. Backend and applied ML.",
+  identity:
+    "Third-year Computer Science + Data Science at the University of Toronto. Backend engineering and applied machine learning.",
   places: ["Toronto, CA", "Temanggung, ID"],
 } as const;
 
@@ -18,168 +20,238 @@ export const links = {
   email: "arieltantra1@gmail.com",
 } as const;
 
-/** Verified live on 2026-08-23 — every URL below returned 200. */
-export type ProjectLink = { label: string; href: string };
+/* --- Skills -------------------------------------------------------------- */
+
+export const categories = [
+  { id: "lang", label: "Languages", color: "var(--cat-lang)" },
+  { id: "backend", label: "Backend & systems", color: "var(--cat-backend)" },
+  { id: "data", label: "Data & ML", color: "var(--cat-data)" },
+  { id: "db", label: "Databases & tools", color: "var(--cat-db)" },
+] as const;
+
+export type CategoryId = (typeof categories)[number]["id"];
+
+export type Skill = { id: string; category: CategoryId };
+
+export const skills: Skill[] = [
+  { id: "Python", category: "lang" },
+  { id: "Java", category: "lang" },
+  { id: "C/C++", category: "lang" },
+  { id: "JavaScript", category: "lang" },
+  { id: "SQL", category: "lang" },
+
+  { id: "Django", category: "backend" },
+  { id: "Flask", category: "backend" },
+  { id: "REST APIs", category: "backend" },
+  { id: "Docker", category: "backend" },
+  { id: "Docker Compose", category: "backend" },
+  { id: "Linux", category: "backend" },
+  { id: "Celery", category: "backend" },
+  { id: "Redis", category: "backend" },
+
+  { id: "Pandas", category: "data" },
+  { id: "NumPy", category: "data" },
+  { id: "Scikit-learn", category: "data" },
+  { id: "PyTorch", category: "data" },
+  { id: "NetworkX", category: "data" },
+  { id: "Plotly", category: "data" },
+  { id: "Tableau", category: "data" },
+  { id: "Streamlit", category: "data" },
+
+  { id: "PostgreSQL", category: "db" },
+  { id: "MySQL", category: "db" },
+  { id: "Firebase", category: "db" },
+  { id: "GCP", category: "db" },
+  { id: "Git/GitHub", category: "db" },
+  { id: "LaTeX", category: "db" },
+];
+
+/* --- Projects ------------------------------------------------------------ */
+
+export type Media =
+  | { kind: "image"; src: string; alt: string }
+  | { kind: "video"; src: string; poster?: string }
+  | null;
 
 export type Project = {
   slug: string;
   title: string;
   date: string;
-  /** Homepage strip line — one sentence. */
-  blurb: string;
-  /** Full description for the Projects page. */
+  /** 2-3 sentences: what was built, and the interesting technical decision. */
   description: string;
+  /** Displayed tech tags. */
   tech: string[];
-  links: ProjectLink[];
+  /**
+   * Skills actually exercised, used for the graph edges. Deliberately separate
+   * from `tech` — the tags describe the pitch, these describe the work.
+   */
+  skillsUsed: string[];
+  links: { label: string; href: string; note?: string }[];
+  media: Media;
   featured: boolean;
 };
 
 // The stock analysis app (FastAPI, React, PostgreSQL, Celery/Redis, ML regime
-// classification) leads this list once it ships.
+// classification) becomes the lead featured entry once it ships.
 export const projects: Project[] = [
   {
     slug: "global-trade-network",
     title: "Global Trade Network Dashboard",
     date: "Mar 2025",
-    blurb:
-      "Trade flows for 100+ countries as a weighted graph — community detection, disparity filtering, centrality.",
     description:
-      "Modeled global trade flows for 100+ countries as a weighted network graph, applying Louvain community detection, a disparity filter, and centrality analysis to surface trade blocs and economic dependencies. Integrated World Bank GDP data, containerized with Docker, deployed publicly.",
+      "Modeled global trade flows for 100+ countries as a weighted network graph, applying Louvain community detection, a disparity filter, and centrality analysis to surface trade blocs and economic dependencies. The disparity filter is what makes it legible — raw trade data is a hairball, and filtering to statistically significant edges is what lets the blocs actually appear. Integrated World Bank GDP data and containerized it with Docker.",
     tech: ["Python", "Dash", "NetworkX", "Plotly", "Docker"],
-    links: [
-      { label: "Live", href: "https://wtrademap.onrender.com" },
-      { label: "GitHub", href: "https://github.com/farrellsid/macromap_alpha" },
+    skillsUsed: [
+      "Python",
+      "NetworkX",
+      "Plotly",
+      "Docker",
+      "Docker Compose",
+      "Linux",
     ],
+    links: [
+      {
+        label: "Live demo",
+        href: "https://wtrademap.onrender.com",
+        note: "Free tier — takes ~40s to wake",
+      },
+      { label: "Code", href: "https://github.com/farrellsid/macromap_alpha" },
+    ],
+    media: {
+      kind: "image",
+      src: "/media/global-trade-network.png",
+      alt: "The dashboard showing global trade flows as a network overlaid on a world map, filtered to significant edges.",
+    },
     featured: true,
   },
   {
     slug: "toronto-shelter-signal",
     title: "Toronto Shelter Signal",
     date: "SDSS Datathon 2026 · Mar 2026",
-    blurb:
-      "Shelter occupancy forecasting with walk-forward validation, ranked by regret rather than raw error.",
     description:
-      "Led data pipeline development in a team of four: shelter occupancy forecasting on Toronto's public dataset using HistGradientBoostingRegressor with walk-forward validation. Designed evaluation beyond standard metrics with a Top-K ranking system and regret scoring for real-world load-balancing utility. Built a Tableau dashboard and Streamlit map for stakeholders.",
+      "Led data pipeline development in a team of four: shelter occupancy forecasting on Toronto's public dataset using HistGradientBoostingRegressor with walk-forward validation. The decision that mattered was refusing to evaluate on RMSE alone — we added a Top-K ranking system with regret scoring, because what an operator needs is the right shelters ranked in the right order, not a low average error. Built a Tableau dashboard and Streamlit map for stakeholders.",
     tech: ["Pandas", "Scikit-learn", "Plotly", "Tableau", "Streamlit"],
+    skillsUsed: [
+      "Python",
+      "Pandas",
+      "NumPy",
+      "Scikit-learn",
+      "Plotly",
+      "Tableau",
+      "Streamlit",
+    ],
     links: [
       {
         label: "Devpost",
         href: "https://devpost.com/software/toronto-shelter-signal",
       },
     ],
+    media: null,
     featured: true,
   },
   {
     slug: "torio",
     title: "Torio",
     date: "Dec 2025",
-    blurb:
-      "Travel planner built entirely in Java. I owned place search and the external API layer.",
     description:
-      "Team of four, built entirely in Java as a project constraint. Owned the place-search and external API integration layer, connecting geocoding, location-search, and weather APIs to power personalized itinerary generation. Contributed to UI and JUnit test coverage.",
+      "A travel planning app built by a team of four, entirely in Java as a project constraint. I owned the place-search and external API integration layer, wiring geocoding, location-search and weather APIs into personalized itinerary generation. Most of the work was in making three APIs with different failure modes behave like one dependable service. Contributed to the UI and JUnit coverage.",
     tech: ["Java", "Swing", "SQLite", "REST APIs", "JUnit"],
-    links: [
-      { label: "GitHub", href: "https://github.com/BlankJa/team-project" },
-    ],
+    skillsUsed: ["Java", "REST APIs", "SQL"],
+    links: [{ label: "Code", href: "https://github.com/BlankJa/team-project" }],
+    media: null,
     featured: true,
   },
   {
     slug: "aidlink",
     title: "AIDLINK",
     date: "NewHacks 2024 · Oct 2024",
-    blurb:
-      "Geospatial disaster-response coordination, built in 24 hours.",
     description:
       "Geospatial disaster-response coordination platform built in 24 hours, connecting survivors with aid providers through real-time map-based interaction.",
     tech: ["Python", "Flask", "Firebase", "OpenStreetMap"],
+    skillsUsed: ["Python", "Flask", "Firebase"],
     links: [
       { label: "Devpost", href: "https://devpost.com/software/aidlink-znkmis" },
     ],
+    media: null,
     featured: false,
   },
 ];
 
 export const featuredProjects = projects.filter((p) => p.featured);
+export const otherProjects = projects.filter((p) => !p.featured);
 
-export const skillGroups = [
+/** Projects that exercised a given skill — drives the graph's click behaviour. */
+export function projectsUsingSkill(skillId: string) {
+  return projects.filter((p) => p.skillsUsed.includes(skillId));
+}
+
+/* --- About: the chapters ------------------------------------------------- */
+
+export type Chapter = {
+  id: string;
+  label: string;
+  title: string;
+  paragraphs: string[];
+  stat?: { value: string; caption: string };
+};
+
+export const chapters: Chapter[] = [
   {
-    label: "Languages",
-    items: ["Python", "Java", "C/C++", "JavaScript", "SQL"],
-  },
-  {
-    label: "Backend & systems",
-    items: [
-      "Django",
-      "Flask",
-      "REST APIs",
-      "Docker",
-      "Docker Compose",
-      "Linux",
-      "Celery",
-      "Redis",
+    id: "temanggung",
+    label: "Where it starts",
+    title: "Temanggung",
+    paragraphs: [
+      "I'm Ariel — I go by Tantra. I grew up in Temanggung, a small town in Central Java surrounded by tobacco fields and two volcanoes. It isn't the kind of place people leave for Toronto.",
+      "There wasn't much of a tech scene. What there was instead was a lot of time, a secondhand computer, and the particular stubbornness of wanting to understand how something works before being told you're allowed to.",
     ],
   },
   {
-    label: "Data & ML",
-    items: [
-      "Pandas",
-      "NumPy",
-      "Scikit-learn",
-      "PyTorch",
-      "NetworkX",
-      "Plotly",
-      "Tableau",
-      "Streamlit",
+    id: "scholarship",
+    label: "The door",
+    title: "Beasiswa Indonesia Maju",
+    paragraphs: [
+      "In my final year of high school I applied for Beasiswa Indonesia Maju — a full-ride scholarship from Indonesia's Ministry of Education for students going to university abroad. Roughly four thousand people applied.",
+      "I got it. It covers everything, and it comes with the understanding that you're meant to bring what you learn back. That framing has stuck with me more than the funding has.",
+    ],
+    stat: { value: "~4,000", caption: "applicants for the cohort" },
+  },
+  {
+    id: "toronto",
+    label: "Arriving",
+    title: "Toronto",
+    paragraphs: [
+      "I came to the University of Toronto for a double specialist in Computer Science and Data Science, with a minor in Economics. I'm in my third year, carrying a 3.84 CGPA and on the Dean's List.",
+      "The academic part was hard in the way I expected. The part I didn't plan for was doing all of it in a third language, in a city where I knew nobody, while the time difference meant home was asleep whenever I needed it. You learn to build a life rather than wait for one.",
+    ],
+    stat: { value: "3.84", caption: "CGPA · Dean's List" },
+  },
+  {
+    id: "teaching",
+    label: "Passing it on",
+    title: "Teaching",
+    paragraphs: [
+      "I've spent a lot of time teaching, and it's the work I'd defend hardest. I coached students for OSN, Indonesia's national Informatics Olympiad, and tutored around twenty junior high students in math and intro programming on lesson plans I wrote myself.",
+      "I've run computational-thinking seminars for roughly four hundred elementary and junior high students, and co-founded TechXellence to deliver digital literacy workshops across Java.",
+      "Teaching is the fastest way to find out whether you actually understand something. If a thirteen-year-old can't follow your explanation, the problem is usually the explanation.",
+    ],
+    stat: { value: "~400", caption: "students taught in seminars" },
+  },
+  {
+    id: "building",
+    label: "Shipping",
+    title: "Building things end to end",
+    paragraphs: [
+      "I interned on backend systems at Bank Rakyat Indonesia in Yogyakarta, which is where I learned what production actually means — that code is the easy half, and the hard half is everything around it.",
+      "Since then it's been datathons and hackathons: trade networks as graphs, shelter occupancy forecasting, a travel planner constrained to Java. I'm drawn to the seam where software engineering meets applied machine learning, and to finishing things rather than prototyping them.",
     ],
   },
   {
-    label: "Databases & tools",
-    items: [
-      "PostgreSQL",
-      "MySQL",
-      "Firebase",
-      "GCP",
-      "Git/GitHub",
-      "LaTeX",
+    id: "permikato",
+    label: "Now",
+    title: "PERMIKATO",
+    paragraphs: [
+      "I'm President of PERMIKATO for 2026/2027, the Indonesian student association spanning Toronto's universities.",
+      "The thing I care about is that it's genuinely for everyone — including students at the smaller campuses who tend to get left out when everything is organised around the main one. Being far from home is easier when someone has already made room for you.",
     ],
-  },
-] as const;
-
-export const bio = [
-  "I'm Ariel — I go by Tantra. Third-year at the University of Toronto, double specialist in Computer Science and Data Science with a minor in Economics. I'm from Temanggung, a small town in Central Java, and I study in Toronto on a full-ride scholarship from Indonesia's Ministry of Education.",
-  "I like building things end to end — from the data pipeline to the deployed product — and I'm drawn to where software engineering meets applied machine learning. I've interned on backend systems at Bank Rakyat Indonesia, competed in datathons and hackathons, and I'm currently President of PERMIKATO, the Indonesian student association across Toronto's universities.",
-  "Outside of code I've done a lot of teaching — coaching students for Indonesia's national Informatics Olympiad and running computational thinking sessions for younger students. I care about making technical things click for people, in a classroom or a codebase.",
-] as const;
-
-/** The four homepage destinations. `span` drives the asymmetric grid. */
-export const destinations = [
-  {
-    index: "01",
-    label: "Projects",
-    href: "/projects",
-    note: "Trade networks, forecasting, and a Java travel planner.",
-    span: "wide" as const,
-  },
-  {
-    index: "02",
-    label: "About",
-    href: "/about",
-    note: "Temanggung to Toronto.",
-    span: "narrow" as const,
-  },
-  {
-    index: "03",
-    label: "Skills",
-    href: "/skills",
-    note: "What I can defend in depth.",
-    span: "narrow" as const,
-  },
-  {
-    index: "04",
-    label: "Contact",
-    href: `mailto:${links.email}`,
-    note: "Open to SWE and data internships.",
-    span: "wide" as const,
-    external: true,
   },
 ];

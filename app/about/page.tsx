@@ -1,45 +1,64 @@
 import type { Metadata } from "next";
-import PageShell from "@/components/page-shell";
-import { bio, links } from "@/lib/content";
+import SiteHeader from "@/components/site-header";
+import SiteFooter from "@/components/site-footer";
+import AboutNarrative from "@/components/about-narrative";
+import { links } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "About",
   description:
-    "Third-year CS + Data Science double specialist at the University of Toronto, from Temanggung, Central Java.",
+    "Temanggung to Toronto — a full-ride scholarship, a double specialist at U of T, teaching, and PERMIKATO.",
 };
-
-const elsewhere = [
-  { label: "GitHub", href: links.github },
-  { label: "LinkedIn", href: links.linkedin },
-  { label: links.email, href: `mailto:${links.email}` },
-];
 
 export default function Page() {
   return (
-    <PageShell title="About" current="/about">
-      <div className="flex max-w-[68ch] flex-col gap-6 text-[1.0625rem] leading-[1.75]">
-        {bio.map((paragraph) => (
-          <p key={paragraph.slice(0, 24)}>{paragraph}</p>
-        ))}
-      </div>
+    <>
+      <SiteHeader current="/about" />
 
-      <section className="flex flex-col gap-4">
-        <h2 className="t-eyebrow">Elsewhere</h2>
-        <ul className="flex flex-wrap gap-x-7 gap-y-2">
-          {elsewhere.map((link) => (
-            <li key={link.label}>
-              <a
-                href={link.href}
-                target={link.href.startsWith("mailto:") ? undefined : "_blank"}
-                rel="noopener noreferrer"
-                className="text-mist hover:text-turmeric transition-colors duration-200"
-              >
-                {link.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </PageShell>
+      <main
+        id="main"
+        className="mx-auto w-full max-w-5xl flex-1 px-6 py-20 sm:px-8 sm:py-28"
+      >
+        <div className="rise flex max-w-[34ch] flex-col gap-6">
+          <p className="t-eyebrow">About</p>
+          <h1 className="t-page">Temanggung to Toronto</h1>
+          <p className="t-lead">
+            Six chapters, in order. Scroll.
+          </p>
+        </div>
+
+        <div className="mt-24 sm:mt-32">
+          <AboutNarrative />
+        </div>
+
+        <div className="mt-28 flex flex-wrap items-center gap-x-7 gap-y-2 border-t border-rule pt-8">
+          <span className="t-eyebrow">Elsewhere</span>
+          <a
+            href={links.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm text-graphite transition-colors duration-200 hover:text-accent"
+          >
+            GitHub
+          </a>
+          <a
+            href={links.linkedin}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm text-graphite transition-colors duration-200 hover:text-accent"
+          >
+            LinkedIn
+          </a>
+          <a
+            href={`mailto:${links.email}`}
+            className="text-sm text-graphite transition-colors duration-200 hover:text-accent"
+          >
+            {links.email}
+          </a>
+        </div>
+      </main>
+
+      <SiteFooter />
+    </>
   );
 }
