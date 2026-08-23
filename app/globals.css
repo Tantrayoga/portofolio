@@ -1,53 +1,164 @@
 @import "tailwindcss";
 
+/*
+  "Nila" — Javanese indigo.
+  Central Java is batik country, and its traditional dye pair is indigo (nila)
+  with turmeric. That's the palette: a deep indigo ground, warm ivory type, and
+  a single earthy turmeric accent used only for state — never as decoration.
+*/
 :root {
-  --background: #f7f3ee;
-  --foreground: #211c17;
-  --muted: #6f665c;
-  --accent: #b3543a;
+  --ground: #0f1626; /* page */
+  --surface: #16203a; /* raised tiles */
+  --line: #24314f; /* borders, rules */
+  --ivory: #f3f0e7; /* primary text  — 16.0:1 on ground */
+  --mist: #a3afc6; /* secondary text —  8.2:1 on ground */
+  --turmeric: #e3a93c; /* accent         —  8.6:1 on ground */
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-muted: var(--muted);
-  --color-accent: var(--accent);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-ivory: var(--ivory);
+  --color-mist: var(--mist);
+  --color-turmeric: var(--turmeric);
+
+  --font-display: var(--font-fraunces);
+  --font-sans: var(--font-public-sans);
+  --font-mono: var(--font-plex-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #16130f;
-    --foreground: #f2ede6;
-    --muted: #9a9086;
-    --accent: #e08a68;
-  }
+html {
+  background: var(--ground);
+  /* Keep the scrollbar gutter reserved so short pages don't shift the layout. */
+  scrollbar-gutter: stable;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+  background: var(--ground);
+  color: var(--ivory);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* One visible focus treatment, everywhere. */
+:focus-visible {
+  outline: 2px solid var(--turmeric);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+::selection {
+  background: var(--turmeric);
+  color: var(--ground);
+}
+
+/* --- Type scale -------------------------------------------------------- */
+
+/*
+  These live in the components layer so Tailwind's utilities layer still wins.
+  Without it, the `color` below beats a `text-turmeric` on the same element.
+*/
+@layer components {
+  .t-display {
+    font-family: var(--font-display), Georgia, serif;
+    font-weight: 600;
+    font-size: clamp(2.375rem, 5.6vw, 4rem);
+    line-height: 0.98;
+    letter-spacing: -0.032em;
+  }
+
+  .t-title {
+    font-family: var(--font-display), Georgia, serif;
+    font-weight: 600;
+    font-size: clamp(1.75rem, 4vw, 2.5rem);
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+  }
+
+  .t-tile {
+    font-family: var(--font-display), Georgia, serif;
+    font-weight: 600;
+    font-size: 1.5rem;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  .t-eyebrow {
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--mist);
+  }
+
+  .t-lead {
+    font-size: clamp(1.0625rem, 1.6vw, 1.1875rem);
+    line-height: 1.65;
+    color: var(--mist);
+  }
+
+  .t-meta {
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.02em;
+    color: var(--mist);
+  }
+}
+
+/* --- Motion ------------------------------------------------------------ */
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rise {
+  animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes blink {
   0%,
-  92%,
+  93%,
   100% {
     transform: scaleY(1);
   }
-  95% {
-    transform: scaleY(0.05);
+  96% {
+    transform: scaleY(0.06);
   }
 }
 
 @keyframes breathe {
   0%,
   100% {
-    transform: translateY(0px) scaleY(1);
+    transform: translateY(0) scaleY(1);
   }
   50% {
-    transform: translateY(1.5px) scaleY(1.006);
+    transform: translateY(1.6px) scaleY(1.005);
+  }
+}
+
+/*
+  The brief requires tracking and entrance motion to stop here. CSS covers the
+  keyframes; the avatar's spring tracking is disabled in JS via useReducedMotion,
+  since transforms driven by Framer Motion don't respond to this block.
+*/
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
