@@ -29,7 +29,9 @@ export default function Page() {
           </p>
         </div>
 
-        <StaggerIn className="mt-16 flex flex-col gap-6 sm:mt-20">
+        <h2 className="t-eyebrow mt-16 sm:mt-20">Featured</h2>
+
+        <StaggerIn className="mt-6 flex flex-col gap-6">
           {featuredProjects.map((project) => (
             <ProjectCard key={project.slug} project={project} />
           ))}

@@ -1,12 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
+import MediaSlot from "./media/media-slot";
 import ProjectMedia from "./project-media";
 import Magnetic from "./motion/magnetic";
 import RevealLines from "./motion/reveal-lines";
 import { DUR, STAGGER } from "@/lib/motion";
 import type { Project } from "@/lib/content";
+import { projectMedia, isFilled } from "@/lib/media";
+import { writeMorphOrigin } from "@/lib/morph";
 
 const easeEnter = [0.16, 1, 0.3, 1] as const;
 
@@ -47,6 +51,9 @@ function Links({ project }: { project: Project }) {
 */
 export default function ProjectCard({ project }: { project: Project }) {
   const [hovered, setHovered] = useState(false);
+  const mediaRef = useRef<HTMLAnchorElement>(null);
+  const slot = projectMedia[project.slug];
+  const filled = slot ? isFilled(slot) : false;
 
   return (
     <motion.article
@@ -57,21 +64,42 @@ export default function ProjectCard({ project }: { project: Project }) {
       transition={{ duration: DUR.microSlow, ease: easeEnter }}
       className="scroll-mt-28 flex flex-col gap-6 rounded-2xl border border-rule bg-card p-6 will-change-transform sm:p-8"
     >
-      {project.media ? (
-        <div className="overflow-hidden rounded-xl">
+      {slot ? (
+        <Link
+          ref={mediaRef}
+          href={`/projects/${project.slug}`}
+          aria-label={`${project.title} — read more`}
+          data-cursor="view"
+          onClick={() => {
+            const r = mediaRef.current?.getBoundingClientRect();
+            if (r) writeMorphOrigin(project.slug, r);
+          }}
+          className="block overflow-hidden rounded-xl"
+        >
           <motion.div
             animate={{ scale: hovered ? 1.035 : 1 }}
             transition={{ duration: DUR.base, ease: easeEnter }}
             className="will-change-transform"
           >
-            <ProjectMedia media={project.media} title={project.title} playing={hovered} />
+            {filled && project.media ? (
+              <ProjectMedia media={project.media} title={project.title} playing={hovered} />
+            ) : (
+              <MediaSlot slot={slot} playing={hovered} rounded="rounded-none" />
+            )}
           </motion.div>
-        </div>
+        </Link>
       ) : null}
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-          <RevealLines as="h3" className="t-card" lines={[project.title]} />
+          <h3>
+            <Link
+              href={`/projects/${project.slug}`}
+              className="t-card transition-colors duration-[var(--dur-micro)] hover:text-accent"
+            >
+              {project.title}
+            </Link>
+          </h3>
           <p className="t-meta">{project.date}</p>
         </div>
         <p className="t-body text-[1rem]">{project.description}</p>
@@ -82,10 +110,7 @@ export default function ProjectCard({ project }: { project: Project }) {
           {project.tech.map((tech, i) => (
             <motion.li
               key={tech}
-              animate={{
-                y: hovered ? 0 : 2,
-                opacity: hovered ? 1 : 0.62,
-              }}
+              animate={{ y: hovered ? -2 : 0 }}
               transition={{
                 duration: DUR.microSlow,
                 ease: easeEnter,
@@ -118,7 +143,14 @@ export function ProjectRow({ project }: { project: Project }) {
     >
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <h3 className="text-lg font-medium">{project.title}</h3>
+          <h3 className="text-lg font-medium">
+          <Link
+            href={`/projects/${project.slug}`}
+            className="transition-colors duration-[var(--dur-micro)] hover:text-accent"
+          >
+            {project.title}
+          </Link>
+        </h3>
           <p className="t-meta">{project.date}</p>
         </div>
         <p className="max-w-[64ch] text-[0.9375rem] text-graphite">

@@ -90,6 +90,10 @@ export type Project = {
   links: { label: string; href: string; note?: string }[];
   media: Media;
   featured: boolean;
+  /** Detail-page sections. Kept out of the card, which stays a summary. */
+  detail?: { heading: string; body: string }[];
+  /** Team size / role, shown as detail metadata. */
+  role?: string;
 };
 
 // The stock analysis app (FastAPI, React, PostgreSQL, Celery/Redis, ML regime
@@ -124,6 +128,21 @@ export const projects: Project[] = [
       alt: "The dashboard showing global trade flows as a network overlaid on a world map, filtered to significant edges.",
     },
     featured: true,
+    role: "Solo build",
+    detail: [
+      {
+        heading: "The problem",
+        body: "Raw bilateral trade data is a hairball. Every country trades with almost every other country to some degree, so a naive graph of 100+ nodes is a solid block of edges that tells you nothing. The interesting structure — who actually depends on whom — is buried under noise.",
+      },
+      {
+        heading: "The decision that mattered",
+        body: "Applying a disparity filter before anything else. Rather than thresholding on raw trade volume, which just keeps the big economies, the filter asks whether each edge is statistically significant relative to that country's own trade profile. A small nation's dominant partner survives; a large nation's rounding-error partner does not. Only after that does Louvain community detection produce blocs that correspond to something real.",
+      },
+      {
+        heading: "What I'd change",
+        body: "It's deployed on a free tier that spins down, so the first visitor of the day waits about forty seconds. That's the wrong trade-off for something meant to be shown to people, and a small always-on instance would fix it.",
+      },
+    ],
   },
   {
     slug: "toronto-shelter-signal",
@@ -149,6 +168,21 @@ export const projects: Project[] = [
     ],
     media: null,
     featured: true,
+    role: "Team of 4 — I led the data pipeline",
+    detail: [
+      {
+        heading: "The problem",
+        body: "Toronto publishes daily shelter occupancy data, and the obvious task is forecasting how full each shelter will be. But a model that is accurate on average is not necessarily useful: what an operator needs is to know which shelters to worry about tonight, in the right order.",
+      },
+      {
+        heading: "The decision that mattered",
+        body: "Refusing to evaluate on RMSE alone. We added a Top-K ranking metric with regret scoring — if the model ranks the shelters and you act on the top K, how much worse off are you than if you had ranked them perfectly? That reframes the problem as decision quality rather than curve fitting, and it changed which model we picked.",
+      },
+      {
+        heading: "How it was validated",
+        body: "Walk-forward validation rather than a random split. Occupancy is a time series, and shuffling it lets the model peek at the future, which quietly inflates every score.",
+      },
+    ],
   },
   {
     slug: "torio",
@@ -161,6 +195,17 @@ export const projects: Project[] = [
     links: [{ label: "Code", href: "https://github.com/BlankJa/team-project" }],
     media: null,
     featured: true,
+    role: "Team of 4 — I owned place search and the API layer",
+    detail: [
+      {
+        heading: "The constraint",
+        body: "Everything in Java, including the UI, as a hard project requirement. No web stack, no convenient HTTP client ecosystem — Swing and whatever we built ourselves.",
+      },
+      {
+        heading: "The decision that mattered",
+        body: "Treating three unrelated third-party APIs — geocoding, location search and weather — as one internal service with a single failure model. Each fails differently: one rate-limits, one returns empty results for valid queries, one times out. Wrapping them behind one interface with consistent caching, retries and fallbacks meant the itinerary generator never had to know which upstream was misbehaving.",
+      },
+    ],
   },
   {
     slug: "aidlink",
@@ -175,11 +220,26 @@ export const projects: Project[] = [
     ],
     media: null,
     featured: false,
+    role: "Hackathon team — 24 hours",
+    detail: [
+      {
+        heading: "The idea",
+        body: "In the hours after a disaster the bottleneck is rarely willingness to help — it's matching. Survivors don't know who has supplies nearby, and aid providers don't know where need is concentrated. AIDLINK put both on one live map.",
+      },
+      {
+        heading: "Built in a day",
+        body: "Flask, Firebase for realtime state and OpenStreetMap for the map layer, chosen entirely because they were the fastest path to something demonstrable in 24 hours. It is a prototype and reads like one, which is the honest thing to say about a hackathon build.",
+      },
+    ],
   },
 ];
 
 export const featuredProjects = projects.filter((p) => p.featured);
 export const otherProjects = projects.filter((p) => !p.featured);
+
+export function projectBySlug(slug: string) {
+  return projects.find((p) => p.slug === slug);
+}
 
 /** Projects that exercised a given skill — drives the graph's click behaviour. */
 export function projectsUsingSkill(skillId: string) {
