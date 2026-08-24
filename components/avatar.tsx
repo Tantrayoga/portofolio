@@ -99,7 +99,11 @@ export default function Avatar({ smiling = false }: { smiling?: boolean }) {
   useEffect(() => {
     if (reduceMotion) return;
 
-    const onMove = (e: PointerEvent) => {
+    // A pinned target (a hovered nav item) outranks the cursor, so the head
+    // commits to it instead of drifting back as the pointer keeps moving.
+    let pinned: { x: number; y: number } | null = null;
+
+    const orient = (px: number, py: number, gain: number) => {
       const el = rootRef.current;
       if (!el) return;
       lastMove.current = performance.now();
@@ -108,23 +112,37 @@ export default function Avatar({ smiling = false }: { smiling?: boolean }) {
       const rect = el.getBoundingClientRect();
       const originX = rect.left + rect.width / 2;
       const originY = rect.top + rect.height * 0.4;
-      const dx = e.clientX - originX;
-      const dy = e.clientY - originY;
 
       // Normalised per axis against the viewport, so the full range of the
       // head turn is reachable wherever the cursor is on screen.
-      const nx = clamp(dx / (window.innerWidth * 0.42), -1, 1);
-      const ny = clamp(dy / (window.innerHeight * 0.5), -1, 1);
+      const nx = clamp((px - originX) / (window.innerWidth * 0.42), -1, 1);
+      const ny = clamp((py - originY) / (window.innerHeight * 0.5), -1, 1);
 
-      rawPupilX.set(nx * 9);
-      rawPupilY.set(ny * 6);
-      rawHeadX.set(nx * 22);
-      rawHeadY.set(ny * 14);
-      rawHeadRotate.set(nx * 12);
+      rawPupilX.set(nx * 9 * gain);
+      rawPupilY.set(ny * 6 * gain);
+      rawHeadX.set(nx * 22 * gain);
+      rawHeadY.set(ny * 14 * gain);
+      rawHeadRotate.set(nx * 12 * gain);
+    };
+
+    const onMove = (e: PointerEvent) => {
+      if (pinned) return;
+      orient(e.clientX, e.clientY, 1);
+    };
+
+    const onLook = (e: Event) => {
+      const point = (e as CustomEvent<{ x: number; y: number } | null>).detail;
+      pinned = point;
+      // A deliberate glance reaches a little further than idle cursor-following.
+      if (point) orient(point.x, point.y, 1.15);
     };
 
     window.addEventListener("pointermove", onMove, { passive: true });
-    return () => window.removeEventListener("pointermove", onMove);
+    window.addEventListener("avatar:look", onLook);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("avatar:look", onLook);
+    };
   }, [reduceMotion, rawPupilX, rawPupilY, rawHeadX, rawHeadY, rawHeadRotate, rawIdleAmp]);
 
   const blink = reduceMotion ? undefined : "blink 6.4s ease-in-out infinite";

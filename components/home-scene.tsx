@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Avatar from "./avatar";
 import HomeChat from "./home-chat";
+import RevealLines from "./motion/reveal-lines";
 import { person } from "@/lib/content";
 
 export default function HomeScene() {
@@ -30,7 +31,7 @@ export default function HomeScene() {
         className="rise flex flex-col items-center gap-2"
         style={{ animationDelay: "130ms" }}
       >
-        <h1 className="t-page">Hi, I&apos;m {person.firstName}.</h1>
+        <RevealLines as="h1" className="t-page" lines={[`Hi, I'm ${person.firstName}.`]} />
         <p className="t-lead max-w-[46ch] text-balance">{person.identity}</p>
       </div>
 

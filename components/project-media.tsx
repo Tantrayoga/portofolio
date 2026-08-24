@@ -7,13 +7,24 @@ import type { Media } from "@/lib/content";
 export default function ProjectMedia({
   media,
   title,
+  playing = false,
 }: {
   media: NonNullable<Media>;
   title: string;
+  /** Card hover — video media plays muted and loops while true. */
+  playing?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (playing) void v.play().catch(() => {});
+    else v.pause();
+  }, [playing]);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -48,12 +59,13 @@ export default function ProjectMedia({
       />
     ) : (
       <video
+        ref={videoRef}
         src={media.src}
         poster={media.poster}
         muted
         loop
         playsInline
-        autoPlay
+        preload="metadata"
         className="h-full w-full object-cover object-top"
       />
     );
@@ -64,10 +76,11 @@ export default function ProjectMedia({
         ref={triggerRef}
         onClick={() => setOpen(true)}
         aria-label={`Expand preview of ${title}`}
+        data-cursor="view"
         className="group relative block aspect-[16/10] w-full overflow-hidden rounded-xl border border-rule bg-paper"
       >
         {inner}
-        <span className="pointer-events-none absolute bottom-3 right-3 rounded-full border border-rule bg-card/95 px-3 py-1 text-xs opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
+        <span className="pointer-events-none absolute bottom-3 right-3 rounded-full border border-rule bg-card/95 px-3 py-1 text-xs opacity-0 transition-opacity duration-[var(--dur-micro-slow)] group-focus-visible:opacity-100">
           Expand
         </span>
       </button>

@@ -16,6 +16,16 @@
   --rule: #dfe3e9; /* borders, hairlines                       */
   --accent: #1f4fd8; /* the only accent —  6.2:1 on paper      */
 
+  /* Motion tokens — mirrors lib/motion.ts so CSS and JS never drift. */
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1); /* expo.out   */
+  --ease-enter-soft: cubic-bezier(0.22, 1, 0.36, 1); /* power4.out */
+  --ease-exit: cubic-bezier(0.65, 0, 0.35, 1); /* power2.inOut */
+  --dur-micro: 240ms;
+  --dur-micro-slow: 360ms;
+  --dur-base: 600ms;
+  --dur-meaningful: 900ms;
+  --dur-slow: 1200ms;
+
   /* Skills graph clusters only. */
   --cat-lang: #1f4fd8;
   --cat-backend: #0b7268;
@@ -39,6 +49,29 @@
 html {
   background: var(--paper);
   scrollbar-gutter: stable;
+}
+
+/* Lenis owns scrolling; these are its required hooks. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* The real wordmark stays hidden until the preloader's copy lands on it. */
+html.preloading [data-flip="wordmark"] {
+  opacity: 0;
+}
+
+/* Hide the native cursor only while ours is actually mounted. */
+html.has-custom-cursor,
+html.has-custom-cursor * {
+  cursor: none !important;
 }
 
 body {
@@ -171,7 +204,7 @@ input:focus-visible,
 }
 
 .rise {
-  animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rise var(--dur-base) var(--ease-enter-soft) both;
 }
 
 @keyframes dot {
@@ -227,5 +260,10 @@ input:focus-visible,
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  /* Never take the native cursor away when motion is reduced. */
+  html.has-custom-cursor,
+  html.has-custom-cursor * {
+    cursor: auto !important;
   }
 }

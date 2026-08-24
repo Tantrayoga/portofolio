@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import NextLink from "next/link";
-import { useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { DUR, STAGGER } from "@/lib/motion";
 import {
   forceCollide,
   forceLink,
@@ -97,6 +98,7 @@ export default function SkillGraph() {
   const [width, setWidth] = useState(0);
   const [positions, setPositions] = useState<Positions>({});
   const [selected, setSelected] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -234,15 +236,25 @@ export default function SkillGraph() {
   /* --- selection ---------------------------------------------------------- */
 
   const selectedProjects = selected ? projectsUsingSkill(selected) : [];
-  const selectedCategory = selected
-    ? NODE_DEFS.find((n) => n.id === selected)?.category
+  /*
+    Hover and selection share one focus model. Hover is transient and wins
+    while it lasts, so scanning a dense graph stays instantly legible without
+    committing to a click.
+  */
+  const focusId = hovered ?? selected;
+  const focusCategory = focusId
+    ? NODE_DEFS.find((n) => n.id === focusId)?.category
     : null;
 
   const dimmed = (n: NodeDef) => {
-    if (!selected || n.id === selected) return false;
-    if (n.kind === "hub") return n.category !== selectedCategory;
+    if (!focusId || n.id === focusId) return false;
+    // Keep the focused node's own cluster hub lit — that's its one real edge.
+    if (n.kind === "hub") return n.category !== focusCategory;
     return true;
   };
+
+  const edgeLit = (targetId: string, category: CategoryId) =>
+    !focusId || targetId === focusId || category === focusCategory;
 
   const ready = Object.keys(positions).length > 0;
 
@@ -274,8 +286,11 @@ export default function SkillGraph() {
                       x2={b.x}
                       y2={b.y}
                       stroke={COLOR[target.category]}
-                      strokeWidth={1}
-                      opacity={dimmed(target) ? 0.05 : 0.2}
+                      strokeWidth={focusId === l.target ? 1.8 : 1}
+                      opacity={
+                        !focusId ? 0.2 : focusId === l.target ? 0.75 : edgeLit(l.target, target.category) ? 0.22 : 0.04
+                      }
+                      style={{ transition: "opacity var(--dur-micro-slow) var(--ease-enter)" }}
                     />
                   );
                 })}
@@ -296,10 +311,13 @@ export default function SkillGraph() {
                       opacity={dimmed(n) ? 0.2 : 1}
                       style={{
                         cursor: hub ? "default" : "grab",
-                        transition: "opacity 300ms",
+                        transition: "opacity var(--dur-micro-slow) var(--ease-enter)",
                       }}
                       onPointerDown={hub ? undefined : handleDown(n.id)}
                       onPointerUp={hub ? undefined : handleUp(n.id)}
+                      onPointerEnter={hub ? undefined : () => setHovered(n.id)}
+                      onPointerLeave={hub ? undefined : () => setHovered(null)}
+                      data-cursor={hub ? undefined : "drag"}
                       tabIndex={hub ? undefined : 0}
                       role={hub ? undefined : "button"}
                       aria-pressed={hub ? undefined : isSel}
@@ -322,8 +340,11 @@ export default function SkillGraph() {
                         rx={n.h / 2}
                         fill={isSel ? color : "var(--card)"}
                         stroke={color}
-                        strokeWidth={hub ? 1.6 : n.uses > 0 ? 1.3 : 1}
+                        strokeWidth={
+                          focusId === n.id ? 2.2 : hub ? 1.6 : n.uses > 0 ? 1.3 : 1
+                        }
                         strokeOpacity={hub || n.uses > 0 ? 1 : 0.4}
+
                       />
                       <text
                         x={n.w / 2}
@@ -378,19 +399,35 @@ export default function SkillGraph() {
 
             {selectedProjects.length ? (
               <ul className="flex flex-col divide-y divide-rule">
-                {selectedProjects.map((p) => (
-                  <li key={p.slug}>
-                    <NextLink
-                      href={`/projects#${p.slug}`}
-                      className="group flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3"
+                <AnimatePresence initial={false}>
+                  {selectedProjects.map((p, i) => (
+                    <motion.li
+                      key={p.slug}
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{
+                        opacity: 1,
+                        y: 0,
+                        transition: {
+                          duration: DUR.base,
+                          ease: [0.16, 1, 0.3, 1],
+                          delay: i * STAGGER.group,
+                        },
+                      }}
+                      exit={{ opacity: 0, transition: { duration: DUR.micro } }}
+                      className="will-change-transform"
                     >
-                      <span className="transition-colors duration-200 group-hover:text-accent">
-                        {p.title}
-                      </span>
-                      <span className="t-meta">{p.date}</span>
-                    </NextLink>
-                  </li>
-                ))}
+                      <NextLink
+                        href={`/projects#${p.slug}`}
+                        className="group flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3"
+                      >
+                        <span className="transition-colors duration-[var(--dur-micro)] group-hover:text-accent">
+                          {p.title}
+                        </span>
+                        <span className="t-meta">{p.date}</span>
+                      </NextLink>
+                    </motion.li>
+                  ))}
+                </AnimatePresence>
               </ul>
             ) : (
               <p className="text-graphite">

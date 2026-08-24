@@ -1,6 +1,6 @@
-import Link from "next/link";
 import SiteHeader from "@/components/site-header";
 import SiteFooter from "@/components/site-footer";
+import LostAvatar from "@/components/lost-avatar";
 
 export default function NotFound() {
   return (
@@ -8,21 +8,10 @@ export default function NotFound() {
       <SiteHeader />
       <main
         id="main"
-        className="mx-auto w-full max-w-5xl flex-1 px-6 py-24 sm:px-8"
+        className="mx-auto flex w-full max-w-5xl flex-1 items-center px-6 py-20 sm:px-8"
       >
-        <div className="flex max-w-[40ch] flex-col gap-6">
-          <p className="t-eyebrow">404</p>
-          <h1 className="t-page">Not here</h1>
-          <p className="t-lead">
-            That page doesn&apos;t exist — it may have been renamed, or never
-            existed at all.
-          </p>
-          <Link
-            href="/"
-            className="text-accent underline-offset-4 hover:underline"
-          >
-            Back to the start
-          </Link>
+        <div className="w-full">
+          <LostAvatar />
         </div>
       </main>
       <SiteFooter />

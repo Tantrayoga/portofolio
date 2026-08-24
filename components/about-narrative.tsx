@@ -1,47 +1,99 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
-import Reveal from "./reveal";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import RevealLines from "./motion/reveal-lines";
+import CountUp from "./motion/count-up";
+import { EASE, prefersReducedMotion } from "@/lib/motion";
 import { chapters } from "@/lib/content";
 
+gsap.registerPlugin(ScrollTrigger);
+
+/*
+  Scroll-scrubbed narrative.
+
+  Each chapter pins and its contents are driven by scroll position through a
+  numeric scrub (1 — a one-second catch-up), not `scrub: true`. Because the
+  timeline is scrubbed rather than played, scrolling back up genuinely reverses
+  it instead of replaying.
+
+  Under reduced motion every trigger is skipped and the chapters are plain
+  stacked sections.
+*/
 export default function AboutNarrative() {
-  const reduceMotion = useReducedMotion();
+  const rootRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(chapters[0].id);
-  const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
+  const [progress, setProgress] = useState(0);
 
-  const { scrollYProgress } = useScroll();
-  const progress = useSpring(scrollYProgress, {
-    stiffness: 140,
-    damping: 30,
-    mass: 0.4,
-  });
-
-  // Track which chapter sits on the reading line, for the sticky rail.
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (visible?.target.id) setActive(visible.target.id);
-      },
-      { rootMargin: "-42% 0px -42% 0px", threshold: [0, 0.2, 0.5, 1] },
-    );
+    if (prefersReducedMotion()) return;
+    const root = rootRef.current;
+    if (!root) return;
 
-    Object.values(sectionRefs.current).forEach((n) => n && observer.observe(n));
-    return () => observer.disconnect();
+    const ctx = gsap.context(() => {
+      const sections = gsap.utils.toArray<HTMLElement>("[data-chapter]");
+
+      sections.forEach((section) => {
+        const body = section.querySelector("[data-chapter-body]");
+        const stat = section.querySelector("[data-chapter-stat]");
+
+        // Pin the chapter and scrub its contents across the pinned distance.
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: section,
+            start: "top top",
+            end: "+=90%",
+            pin: true,
+            pinSpacing: true,
+            scrub: 1,
+            anticipatePin: 1,
+            onToggle: (self) => self.isActive && setActive(section.id),
+          },
+        });
+
+        if (body) {
+          // Floor the opacity at 0.55: a reader who stops mid-scrub must still
+          // be able to read the paragraph. The y-move carries the motion.
+          tl.fromTo(
+            body,
+            { y: 34, opacity: 0.55 },
+            { y: 0, opacity: 1, ease: EASE.glide, duration: 1 },
+            0,
+          );
+        }
+        if (stat) {
+          tl.fromTo(
+            stat,
+            { y: 26, opacity: 0 },
+            { y: 0, opacity: 1, ease: EASE.glide, duration: 0.8 },
+            0.25,
+          );
+        }
+      });
+
+      // Reading progress across the whole narrative.
+      ScrollTrigger.create({
+        trigger: root,
+        start: "top top",
+        end: "bottom bottom",
+        onUpdate: (self) => setProgress(self.progress),
+      });
+    }, root);
+
+    return () => ctx.revert();
   }, []);
 
   return (
     <>
-      <motion.div
+      {/* Reading progress — a long narrative shouldn't feel endless. */}
+      <div
         aria-hidden
-        style={{ scaleX: reduceMotion ? 1 : progress }}
-        className="fixed inset-x-0 top-0 z-40 h-0.5 origin-left bg-accent"
+        className="fixed inset-x-0 top-0 z-40 h-0.5 origin-left bg-accent will-change-transform"
+        style={{ transform: `scaleX(${progress})` }}
       />
 
-      <div className="grid gap-12 lg:grid-cols-[14rem_1fr] lg:gap-20">
+      <div ref={rootRef} className="grid gap-12 lg:grid-cols-[14rem_1fr] lg:gap-20">
         <aside className="hidden lg:block">
           <nav aria-label="Chapters" className="sticky top-24">
             <ol className="flex flex-col border-l border-rule">
@@ -52,15 +104,13 @@ export default function AboutNarrative() {
                     <a
                       href={`#${chapter.id}`}
                       aria-current={isActive ? "step" : undefined}
-                      className={`-ml-px flex items-baseline gap-3 border-l-2 py-2.5 pl-4 text-sm transition-colors duration-300 ${
+                      className={`-ml-px flex items-baseline gap-3 border-l-2 py-2.5 pl-4 text-sm transition-colors duration-[var(--dur-micro-slow)] ${
                         isActive
                           ? "border-accent text-ink"
                           : "border-transparent text-graphite hover:text-ink"
                       }`}
                     >
-                      <span className="t-meta">
-                        {String(i + 1).padStart(2, "0")}
-                      </span>
+                      <span className="t-meta">{String(i + 1).padStart(2, "0")}</span>
                       {chapter.title}
                     </a>
                   </li>
@@ -70,46 +120,46 @@ export default function AboutNarrative() {
           </nav>
         </aside>
 
-        <div className="flex flex-col gap-24 sm:gap-28">
+        <div className="flex flex-col">
           {chapters.map((chapter, i) => (
             <section
               key={chapter.id}
               id={chapter.id}
-              ref={(el: HTMLElement | null) => {
-                sectionRefs.current[chapter.id] = el;
-              }}
-              className="scroll-mt-28"
+              data-chapter
+              className="flex min-h-[62vh] scroll-mt-28 flex-col justify-center py-16"
             >
-              <Reveal className="flex flex-col gap-6">
-                <div className="flex items-baseline gap-4">
-                  <span className="t-meta text-accent">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <span className="t-eyebrow">{chapter.label}</span>
-                </div>
+              <div className="flex items-baseline gap-4">
+                <span className="t-meta text-accent">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span className="t-eyebrow">{chapter.label}</span>
+              </div>
 
-                <h2 className="t-chapter max-w-[22ch]">{chapter.title}</h2>
+              <RevealLines
+                as="h2"
+                className="t-chapter mt-5 max-w-[22ch]"
+                lines={[chapter.title]}
+              />
 
-                <div className="flex flex-col gap-5">
-                  {chapter.paragraphs.map((paragraph) => (
-                    <p key={paragraph.slice(0, 28)} className="t-body">
-                      {paragraph}
-                    </p>
-                  ))}
-                </div>
-              </Reveal>
+              <div
+                data-chapter-body
+                className="mt-6 flex flex-col gap-5 will-change-transform"
+              >
+                {chapter.paragraphs.map((paragraph) => (
+                  <p key={paragraph.slice(0, 28)} className="t-body">
+                    {paragraph}
+                  </p>
+                ))}
+              </div>
 
               {chapter.stat ? (
-                <Reveal
-                  as="figure"
-                  delay={120}
-                  className="mt-8 flex flex-col gap-1 border-l-2 border-accent pl-6"
+                <figure
+                  data-chapter-stat
+                  className="mt-9 flex flex-col gap-1 border-l-2 border-accent pl-6 will-change-transform"
                 >
-                  <span className="t-stat">{chapter.stat.value}</span>
-                  <figcaption className="t-meta">
-                    {chapter.stat.caption}
-                  </figcaption>
-                </Reveal>
+                  <CountUp value={chapter.stat.value} className="t-stat" />
+                  <figcaption className="t-meta">{chapter.stat.caption}</figcaption>
+                </figure>
               ) : null}
             </section>
           ))}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import SiteHeader from "@/components/site-header";
+import RevealLines from "@/components/motion/reveal-lines";
 import SiteFooter from "@/components/site-footer";
 import AboutNarrative from "@/components/about-narrative";
 import { links } from "@/lib/content";
@@ -21,7 +22,7 @@ export default function Page() {
       >
         <div className="rise flex max-w-[34ch] flex-col gap-6">
           <p className="t-eyebrow">About</p>
-          <h1 className="t-page">Temanggung to Toronto</h1>
+          <RevealLines as="h1" className="t-page" lines={["Temanggung", "to Toronto"]} />
           <p className="t-lead">
             Six chapters, in order. Scroll.
           </p>

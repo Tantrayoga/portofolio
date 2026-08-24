@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import SiteHeader from "@/components/site-header";
+import RevealLines from "@/components/motion/reveal-lines";
 import SiteFooter from "@/components/site-footer";
 import SkillGraph from "@/components/skill-graph";
 
@@ -20,7 +21,7 @@ export default function Page() {
       >
         <div className="rise flex max-w-[54ch] flex-col gap-5">
           <p className="t-eyebrow">Skills</p>
-          <h1 className="t-page">What I work with</h1>
+          <RevealLines as="h1" className="t-page" lines={["What I work with"]} />
           <p className="t-lead">
             Grouped by category and connected to the work. Trimmed to what I can
             defend in depth — nothing padded.

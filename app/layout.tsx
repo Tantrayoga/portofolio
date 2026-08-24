@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { Instrument_Serif, Archivo, JetBrains_Mono } from "next/font/google";
 import { person } from "@/lib/content";
+import SmoothScroll from "@/components/motion/smooth-scroll";
+import Preloader from "@/components/motion/preloader";
+import Cursor from "@/components/motion/cursor";
+import PageTransition from "@/components/motion/page-transition";
 import "./globals.css";
 
 /*
@@ -57,7 +61,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        {children}
+        <SmoothScroll />
+        <Preloader />
+        <Cursor />
+        <PageTransition>{children}</PageTransition>
       </body>
     </html>
   );
