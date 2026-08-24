@@ -156,11 +156,13 @@ export default function Avatar({ smiling = false }: { smiling?: boolean }) {
         aria-label="Illustrated avatar of Ariel"
       >
         <defs>
+          {/* Almond, not round. An ellipse reads as a cartoon; the flatter
+              upper lid and tapered corners are what make it a face. */}
           <clipPath id="eyeL-clip">
-            <ellipse cx="160" cy="200" rx="21" ry="15.5" />
+            <path d="M 152 203 Q 170 188 188 203 Q 170 215 152 203 Z" />
           </clipPath>
           <clipPath id="eyeR-clip">
-            <ellipse cx="240" cy="200" rx="21" ry="15.5" />
+            <path d="M 212 203 Q 230 188 248 203 Q 230 215 212 203 Z" />
           </clipPath>
         </defs>
 
@@ -174,7 +176,7 @@ export default function Avatar({ smiling = false }: { smiling?: boolean }) {
           }}
         >
           <path
-            d="M 176 300 Q 200 322 224 300 L 226 352 Q 200 364 174 352 Z"
+            d="M 178 294 Q 200 316 222 294 L 224 350 Q 200 362 176 350 Z"
             fill="#c08355"
           />
           {/* taupe crew tee */}
@@ -209,126 +211,138 @@ export default function Avatar({ smiling = false }: { smiling?: boolean }) {
 
         {/* head — follows the cursor */}
         <motion.g style={{ x: headX, y: headY, rotate: headRotateFinal }}>
-          {/* hair, back mass — thick with real volume on top */}
+          {/* hair, back mass — the hairline sits low, as in the reference */}
           <path
-            d="M 104 218 Q 88 116 144 80 Q 200 50 256 80 Q 312 116 296 218 Q 298 148 264 142 Q 258 92 200 92 Q 142 92 136 142 Q 102 148 104 218 Z"
+            d="M 118 216 Q 104 118 152 84 Q 200 58 250 84 Q 298 118 284 216 Q 288 152 258 148 Q 252 100 200 100 Q 148 100 144 148 Q 116 152 118 216 Z"
             fill="#15100e"
           />
 
-          <ellipse cx="120" cy="210" rx="12.5" ry="19" fill="#c08355" />
-          <ellipse cx="280" cy="210" rx="12.5" ry="19" fill="#c08355" />
+          {/* ears — small and tucked, mostly covered */}
+          <ellipse cx="126" cy="210" rx="11" ry="17" fill="#c08355" />
+          <ellipse cx="274" cy="210" rx="11" ry="17" fill="#c08355" />
 
-          {/* face */}
+          {/* face — narrower cheeks, a jaw that actually has a corner */}
           <path
-            d="M 200 104 Q 272 104 278 190 Q 282 244 258 276 Q 232 302 200 302 Q 168 302 142 276 Q 118 244 122 190 Q 128 104 200 104 Z"
-            fill="#d9a074"
+            d="M 200 106 Q 268 106 272 190 Q 275 238 256 270 Q 233 297 200 297 Q 167 297 144 270 Q 125 238 128 190 Q 132 106 200 106 Z"
+            fill="#d59a6f"
           />
-          {/* soft jaw shading keeps it from reading flat */}
           <path
-            d="M 144 256 Q 172 296 200 302 Q 228 296 256 256 Q 230 284 200 286 Q 170 284 144 256 Z"
+            d="M 142 252 Q 170 292 200 298 Q 230 292 258 252 Q 232 280 200 282 Q 168 280 142 252 Z"
             fill="#c08355"
-            opacity="0.32"
+            opacity="0.3"
           />
 
-          {/* cheeks warm slightly with the smile */}
           <motion.g style={{ opacity: cheekOpacity }}>
-            <ellipse cx="148" cy="240" rx="17" ry="10" fill="#c9724f" opacity="0.5" />
-            <ellipse cx="252" cy="240" rx="17" ry="10" fill="#c9724f" opacity="0.5" />
+            <ellipse cx="152" cy="240" rx="16" ry="9" fill="#c9724f" opacity="0.5" />
+            <ellipse cx="248" cy="240" rx="16" ry="9" fill="#c9724f" opacity="0.5" />
           </motion.g>
 
-          {/*
-            Fringe: a few large, uneven locks sweeping across the forehead
-            rather than repeated scallops — repeated identical curves read as a
-            bowl cut, uneven ones read as hair.
-          */}
+          {/* fringe — falls low over the forehead with an uneven edge */}
           <path
-            d="M 114 186 Q 104 104 172 80 Q 234 64 280 96 Q 308 116 302 198 Q 298 158 284 152 Q 256 126 226 150 Q 194 122 162 154 Q 138 144 126 168 Q 118 170 114 186 Z"
+            d="M 120 190 Q 110 108 168 84 Q 232 68 276 100 Q 300 120 292 196 Q 284 170 270 160 Q 256 182 244 152 Q 228 176 212 166 Q 196 150 180 162 Q 162 178 148 154 Q 132 172 120 190 Z"
             fill="#15100e"
           />
-          {/* loose locks on top for the messy texture */}
-          <path d="M 148 98 Q 188 72 218 92 Q 188 84 164 106 Z" fill="#15100e" />
-          <path d="M 212 88 Q 250 74 272 104 Q 244 88 224 102 Z" fill="#15100e" />
-          <path d="M 176 74 Q 200 60 224 72 Q 200 70 188 82 Z" fill="#15100e" />
+          {/* a lighter pass for strand separation — flat black reads as a wig */}
+          <path
+            d="M 152 116 Q 182 90 214 96 Q 186 102 164 126 Q 156 122 152 116 Z"
+            fill="#2a211d"
+          />
+          <path
+            d="M 224 94 Q 254 98 274 126 Q 252 108 228 104 Q 224 100 224 94 Z"
+            fill="#2a211d"
+          />
+          <path
+            d="M 186 88 Q 208 82 226 90 Q 206 90 192 98 Z"
+            fill="#2a211d"
+          />
 
-          {/* thick, fairly straight brows */}
+          {/* brows — thick, fairly straight, and close to the eye */}
           <motion.g style={{ y: browLift }}>
             <path
-              d="M 136 172 Q 159 161 184 169"
+              d="M 149 180 Q 170 171 191 178"
               fill="none"
               stroke="#15100e"
-              strokeWidth="7"
+              strokeWidth="6.6"
               strokeLinecap="round"
             />
             <path
-              d="M 216 169 Q 241 161 264 172"
+              d="M 209 178 Q 230 171 251 180"
               fill="none"
               stroke="#15100e"
-              strokeWidth="7"
+              strokeWidth="6.6"
               strokeLinecap="round"
             />
           </motion.g>
 
           {/* eyes */}
           <g>
-            <ellipse cx="160" cy="200" rx="21" ry="15.5" fill="#ffffff" />
+            <path d="M 152 203 Q 170 188 188 203 Q 170 215 152 203 Z" fill="#ffffff" />
             <g clipPath="url(#eyeL-clip)">
               <motion.g style={{ x: pupilX, y: pupilY }}>
-                <circle cx="160" cy="200" r="11" fill="#241a14" />
-                <circle cx="163.6" cy="195.8" r="3" fill="#ffffff" />
+                <circle cx="170" cy="203" r="8.4" fill="#241a14" />
+                <circle cx="173" cy="199.6" r="2.4" fill="#ffffff" />
               </motion.g>
-              {/* lid: collapsed at rest, snaps shut on the blink */}
-              <ellipse
-                cx="160"
-                cy="200"
-                rx="22"
-                ry="17"
-                fill="#d9a074"
-                style={{ animation: blink, transformOrigin: "160px 184px" }}
+              <path
+                d="M 150 205 Q 170 186 190 205 Q 170 196 150 205 Z"
+                fill="#d59a6f"
+                style={{ animation: blink, transformOrigin: "170px 190px" }}
               />
             </g>
+            {/* upper lid — the low crease is a real feature of the face */}
+            <path
+              d="M 152 203 Q 170 188 188 203"
+              fill="none"
+              stroke="#3a2a20"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+            />
           </g>
           <g>
-            <ellipse cx="240" cy="200" rx="21" ry="15.5" fill="#ffffff" />
+            <path d="M 212 203 Q 230 188 248 203 Q 230 215 212 203 Z" fill="#ffffff" />
             <g clipPath="url(#eyeR-clip)">
               <motion.g style={{ x: pupilX, y: pupilY }}>
-                <circle cx="240" cy="200" r="11" fill="#241a14" />
-                <circle cx="243.6" cy="195.8" r="3" fill="#ffffff" />
+                <circle cx="230" cy="203" r="8.4" fill="#241a14" />
+                <circle cx="233" cy="199.6" r="2.4" fill="#ffffff" />
               </motion.g>
-              <ellipse
-                cx="240"
-                cy="200"
-                rx="22"
-                ry="17"
-                fill="#d9a074"
-                style={{ animation: blink, transformOrigin: "240px 184px" }}
+              <path
+                d="M 210 205 Q 230 186 250 205 Q 230 196 210 205 Z"
+                fill="#d59a6f"
+                style={{ animation: blink, transformOrigin: "230px 190px" }}
               />
             </g>
+            <path
+              d="M 212 203 Q 230 188 248 203"
+              fill="none"
+              stroke="#3a2a20"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+            />
           </g>
 
-          {/* small rounded nose */}
+          {/* nose */}
           <path
-            d="M 198 220 Q 194 233 201 238 Q 206 240 210 235"
+            d="M 198 216 Q 194 231 201 236 Q 206 238 211 233"
             fill="none"
-            stroke="#b07a4d"
-            strokeWidth="2.6"
+            stroke="#ad7549"
+            strokeWidth="2.5"
             strokeLinecap="round"
-            opacity="0.65"
+            opacity="0.6"
           />
 
           {/* mouth: neutral <-> smile crossfade */}
           <motion.path
-            d="M 185 260 Q 200 264 215 260"
+            d="M 186 258 Q 200 262 214 258"
             fill="none"
             stroke="#8d4f3c"
-            strokeWidth="4"
+            strokeWidth="3.8"
             strokeLinecap="round"
             style={{ opacity: neutralOpacity }}
           />
           <motion.path
-            d="M 180 256 Q 200 275 220 256"
+            d="M 182 254 Q 200 272 218 254"
             fill="none"
             stroke="#8d4f3c"
-            strokeWidth="4.2"
+            strokeWidth="4"
             strokeLinecap="round"
             style={{ opacity: smileOpacity }}
           />
