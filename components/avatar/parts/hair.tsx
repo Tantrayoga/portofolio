@@ -1,20 +1,21 @@
 /*
-  Hair, in two pieces so the head can sit between them.
+  Hair, in two pieces so the head sits between them.
 
-  The thing that makes drawn hair read as hair rather than as a wig is flow
-  direction. Locks sweep diagonally out of a part and across the forehead —
-  they don't hang straight down. Every earlier attempt failed because the
-  fringe was a single path with a wavy bottom edge, which always reads as
-  scallops, or a row of vertical shapes, which reads as fangs.
+  Two failures kept recurring and are both fixed here:
 
-  So: a smooth cap with a clean hairline, then crescent locks laid over it
-  sweeping out of a part at x≈174.
+  · A silhouette built from repeated rounded tufts reads as scallops. The back
+    is now a smooth dome, and the irregularity lives in the fringe edge alone.
+  · Lock shapes drawn across the forehead read as translucent shards lying on
+    the skin. Locks are now tonal variation *inside* the hair mass, above the
+    hairline — never crossing onto the face.
+
+  Colour is dark brown with a warm mid-tone; flat black lost all the volume.
 */
 
 export function HairBack() {
   return (
     <path
-      d="M 110 226 Q 96 142 120 106 C 128 76 148 66 156 96 C 164 62 186 56 196 88 C 210 56 234 60 242 90 C 256 68 282 78 280 106 Q 304 130 294 226 Q 298 148 264 144 Q 258 92 200 92 Q 142 92 136 144 Q 102 148 110 226 Z"
+      d="M 108 226 Q 92 140 122 100 Q 158 64 200 62 Q 242 64 278 100 Q 308 140 292 226 Q 296 146 262 142 Q 256 90 200 90 Q 144 90 138 142 Q 100 146 108 226 Z"
       fill="url(#av-hair)"
     />
   );
@@ -23,54 +24,51 @@ export function HairBack() {
 export function HairFront() {
   return (
     <>
-      {/* cap with a clean hairline — no wavy edge to read as scallops */}
+      {/* fringe: solid, with an irregular edge that stays clear of the brows */}
       <path
-        d="M 120 194 Q 106 114 172 82 Q 240 66 284 104 Q 302 128 292 196 Q 288 150 250 148 Q 200 137 152 152 Q 126 158 120 194 Z"
+        d="M 118 192 Q 104 112 172 80 Q 240 64 286 102 Q 306 126 292 194 Q 286 150 252 142 Q 200 130 148 146 Q 124 154 118 192 Z"
         fill="url(#av-hair)"
       />
 
-      {/* locks sweeping out of the part, right then left */}
+      {/*
+        Lock separation, entirely within the hair. Sweeping diagonally out of
+        the part at x≈176, which is what makes it read as flow rather than a
+        cap with lines on it.
+      */}
       <path
-        d="M 176 90 C 214 90 250 104 272 132 C 246 112 212 100 176 100 Z"
-        fill="url(#av-hair)"
+        d="M 176 82 C 214 84 248 96 274 120 C 254 112 230 102 208 96 C 196 92 186 88 176 88 Z"
+        fill="#4a3b2d"
+        opacity="0.75"
       />
       <path
-        d="M 174 98 C 208 102 240 122 256 154 C 234 126 202 110 170 110 Z"
-        fill="url(#av-hair)"
+        d="M 174 94 C 204 100 230 116 244 136 C 230 126 210 114 193 108 C 184 104 178 100 172 98 Z"
+        fill="#2a2119"
+        opacity="0.8"
       />
       <path
-        d="M 172 106 C 198 114 220 134 230 164 C 214 140 190 124 166 120 Z"
-        fill="#1c1614"
-        opacity="0.5"
+        d="M 172 90 C 148 100 134 122 129 148 C 136 132 146 118 158 108 C 164 102 170 96 174 94 Z"
+        fill="#4a3b2d"
+        opacity="0.65"
       />
       <path
-        d="M 172 100 C 150 110 136 132 132 164 C 138 136 150 118 170 110 Z"
-        fill="url(#av-hair)"
-      />
-      <path
-        d="M 170 108 C 154 120 146 138 144 162 C 148 140 156 126 168 118 Z"
-        fill="#1c1614"
-        opacity="0.4"
-      />
-
-      {/* soft contact shadow where the hair meets the forehead */}
-      <path
-        d="M 128 178 Q 154 162 184 166 Q 224 152 274 160 Q 224 168 186 178 Q 154 176 128 188 Z"
-        fill="#120e0d"
-        opacity="0.16"
+        d="M 170 102 C 154 112 145 130 142 152 C 148 138 155 126 166 116 C 170 112 174 108 176 106 Z"
+        fill="#2a2119"
+        opacity="0.7"
       />
 
-      {/* strand separation, then a restrained sheen across the crown */}
-      <g fill="none" stroke="#0f0c0b" strokeWidth="1.8" strokeLinecap="round" opacity="0.28">
-        <path d="M 176 96 Q 208 100 236 118" />
-        <path d="M 176 104 Q 202 114 222 138" />
-        <path d="M 170 102 Q 150 116 142 142" />
-        <path d="M 150 128 Q 162 104 182 92" />
+      {/* fine strands, same diagonal flow */}
+      <g fill="none" stroke="#241b14" strokeWidth="1.8" strokeLinecap="round" opacity="0.42">
+        <path d="M 180 86 Q 216 94 246 114" />
+        <path d="M 178 98 Q 206 110 226 132" />
+        <path d="M 170 94 Q 148 108 138 134" />
+        <path d="M 158 116 Q 168 96 190 84" />
       </g>
+
+      {/* sheen across the crown */}
       <path
-        d="M 140 126 Q 172 88 212 84 Q 176 104 156 142 Z"
+        d="M 136 120 Q 172 80 214 76 Q 176 98 154 138 Z"
         fill="url(#av-hair-hi)"
-        opacity="0.4"
+        opacity="0.45"
       />
     </>
   );

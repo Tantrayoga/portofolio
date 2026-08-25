@@ -3,13 +3,15 @@
 import { motion, type MotionValue } from "framer-motion";
 
 /*
-  One eye, mirrored by its `cx`. Narrow and dark, following the photo rather
-  than the render's larger lighter eyes.
+  One eye, mirrored by its `cx`.
 
-  Two lids do separate jobs: `lidRise` lifts the lower lid when smiling — the
-  squint is what makes a smile read as an expression rather than a swapped
-  mouth — while the blink lid sits collapsed at rest and snaps shut for a few
-  frames.
+  Large and round, as in the head texture map — generous white, a warm brown
+  iris with a dark limbal ring, and a big highlight at the upper left. The
+  previous narrow dark eyes were the single thing most responsible for it
+  reading as somebody else.
+
+  Two lids do separate jobs: `lidRise` lifts the lower lid when smiling, and
+  the blink lid sits collapsed at rest and snaps shut for a few frames.
 */
 export function Eye({
   cx,
@@ -26,62 +28,81 @@ export function Eye({
   lidRise: MotionValue<number>;
   blink?: string;
 }) {
-  const l = cx - 21;
-  const r = cx + 21;
+  const l = cx - 24;
+  const r = cx + 24;
 
   return (
     <g>
-      <path d={`M ${l} 202 Q ${cx} 188 ${r} 202 Q ${cx} 214 ${l} 202 Z`} fill="#fbf7f2" />
+      <path d={`M ${l} 206 Q ${cx} 184 ${r} 206 Q ${cx} 225 ${l} 206 Z`} fill="#fdfcfa" />
       <g clipPath={`url(#${clipId})`}>
         <motion.g style={{ x: pupilX, y: pupilY }}>
-          <circle cx={cx} cy={202} r={9.6} fill="url(#av-iris)" />
-          <circle cx={cx} cy={202} r={4.6} fill="#0d0806" />
-          <circle cx={cx + 3.4} cy={198} r={2.7} fill="#ffffff" />
-          <circle cx={cx - 4} cy={205} r={1.3} fill="#ffffff" opacity="0.55" />
+          <circle cx={cx} cy={206} r={12} fill="url(#av-iris)" />
+          {/* limbal ring — the reference irises have a distinct dark rim */}
+          <circle
+            cx={cx}
+            cy={206}
+            r={12}
+            fill="none"
+            stroke="#2e1c0d"
+            strokeWidth="1.6"
+            opacity="0.75"
+          />
+          <circle cx={cx} cy={206} r={5.6} fill="#160e07" />
+          <circle cx={cx + 4} cy={201} r={3.6} fill="#ffffff" />
+          <circle cx={cx - 5} cy={210} r={1.6} fill="#ffffff" opacity="0.55" />
         </motion.g>
         {/* socket shadow under the upper lid */}
         <path
-          d={`M ${l - 2} 200 Q ${cx} 186 ${r + 2} 200 Q ${cx} 192 ${l - 2} 200 Z`}
-          fill="#6d4222"
-          opacity="0.34"
+          d={`M ${l - 2} 204 Q ${cx} 182 ${r + 2} 204 Q ${cx} 190 ${l - 2} 204 Z`}
+          fill="#b87a55"
+          opacity="0.3"
         />
         <motion.path
-          d={`M ${l - 2} 210 Q ${cx} 220 ${r + 2} 210 L ${r + 2} 220 L ${l - 2} 220 Z`}
+          d={`M ${l - 2} 219 Q ${cx} 231 ${r + 2} 219 L ${r + 2} 232 L ${l - 2} 232 Z`}
           fill="url(#av-skin)"
           style={{ y: lidRise }}
         />
         <path
-          d={`M ${l - 3} 186 L ${r + 3} 186 L ${r + 3} 220 L ${l - 3} 220 Z`}
+          d={`M ${l - 3} 182 L ${r + 3} 182 L ${r + 3} 232 L ${l - 3} 232 Z`}
           fill="url(#av-skin)"
-          style={{ animation: blink, transformOrigin: `${cx}px 186px` }}
+          style={{ animation: blink, transformOrigin: `${cx}px 182px` }}
         />
       </g>
-      {/* lash line, then the low crease just above it */}
+      {/* lash line above, soft lower lid below */}
       <path
-        d={`M ${l - 1} 201 Q ${cx} 186 ${r + 1} 201`}
+        d={`M ${l} 206 Q ${cx} 184 ${r} 206`}
         fill="none"
-        stroke="#33241b"
-        strokeWidth="2.6"
+        stroke="#43301f"
+        strokeWidth="3"
         strokeLinecap="round"
       />
       <path
-        d={`M ${l + 3} 191 Q ${cx} 183 ${r - 3} 191`}
+        d={`M ${l + 4} 218 Q ${cx} 227 ${r - 4} 218`}
         fill="none"
-        stroke="#8a5e3c"
-        strokeWidth="1.6"
+        stroke="#c08a63"
+        strokeWidth="1.8"
         strokeLinecap="round"
-        opacity="0.5"
+        opacity="0.6"
       />
     </g>
   );
 }
 
-/** Heavy, near-straight brows — the strongest single feature in the photo. */
+/*
+  Brows: thick at the inner end, arcing up and tapering out — the reference
+  brows have a real arch, where the previous pass had straight heavy blocks.
+*/
 export function Brows({ lift }: { lift: MotionValue<number> }) {
   return (
     <motion.g style={{ y: lift }}>
-      <path d="M 140 182 Q 164 170 194 177 L 193 186 Q 165 180 143 191 Z" fill="#2b221c" />
-      <path d="M 260 182 Q 236 170 206 177 L 207 186 Q 235 180 257 191 Z" fill="#2b221c" />
+      <path
+        d="M 136 186 Q 146 168 168 164 Q 188 162 199 172 L 196 179 Q 185 171 169 173 Q 150 176 141 191 Z"
+        fill="#4a3529"
+      />
+      <path
+        d="M 264 186 Q 254 168 232 164 Q 212 162 201 172 L 204 179 Q 215 171 231 173 Q 250 176 259 191 Z"
+        fill="#4a3529"
+      />
     </motion.g>
   );
 }

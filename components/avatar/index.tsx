@@ -181,9 +181,10 @@ export default function Avatar({ smiling = false }: { smiling?: boolean }) {
           <Ears />
           <Face />
 
+          {/* smile deepens the blush the face already carries */}
           <motion.g style={{ opacity: cheekOpacity }}>
-            <ellipse cx="154" cy="244" rx="18" ry="10" fill="#c96b4c" opacity="0.5" />
-            <ellipse cx="246" cy="244" rx="18" ry="10" fill="#c96b4c" opacity="0.5" />
+            <ellipse cx="150" cy="238" rx="20" ry="12" fill="#dd7f68" opacity="0.45" />
+            <ellipse cx="250" cy="238" rx="20" ry="12" fill="#dd7f68" opacity="0.45" />
           </motion.g>
 
           <HairFront />
