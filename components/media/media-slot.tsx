@@ -97,10 +97,10 @@ export default function MediaSlot({
             aria-label={slot.alt}
             className="h-full w-full object-cover"
           >
-            {/* No-video fallback: the poster still communicates the slot. */}
-            {/* eslint-disable-next-line @next/next/no-img-element -- fallback
-                for browsers that cannot play the source; never the LCP element. */}
+            {/* Fallback for browsers that cannot play the source. Never the
+                LCP element, so next/image would buy nothing here. */}
             {slot.poster ? (
+              // eslint-disable-next-line @next/next/no-img-element
               <img src={slot.poster} alt={slot.alt} className="h-full w-full object-cover" />
             ) : null}
           </video>

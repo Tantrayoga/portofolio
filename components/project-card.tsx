@@ -6,7 +6,6 @@ import { motion } from "framer-motion";
 import MediaSlot from "./media/media-slot";
 import ProjectMedia from "./project-media";
 import Magnetic from "./motion/magnetic";
-import RevealLines from "./motion/reveal-lines";
 import { DUR, STAGGER } from "@/lib/motion";
 import type { Project } from "@/lib/content";
 import { projectMedia, isFilled } from "@/lib/media";
