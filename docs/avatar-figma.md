@@ -84,15 +84,40 @@ shape.
 
 ## 4. Export
 
-Select the `avatar` frame, then in the right panel under **Export**:
+**Quickest:** right-click the frame → **Copy/Paste as** → **Copy as SVG**. The
+code lands on your clipboard and can be pasted straight into chat. No files.
 
-1. Format: **SVG**
-2. Open the **⚙︎ / three dots** next to the format and tick:
-   - ☑︎ **Include "id" attribute** ← this is the important one; it carries your
-     layer names into the file so I can find each part
+**Proper export:** select the `avatar` frame, then in the right panel:
+
+1. Scroll to the **Export** section, click **+**
+2. Change the format dropdown from `PNG` to **SVG**
+3. Click the **`⋯`** next to it and tick:
+   - ☑︎ **Include "id" attribute** ← the important one; it carries your layer
+     names into the file so I can find each part
    - ☑︎ Outline text (if you used any)
    - ☐ Simplify stroke (leave off — it can distort round caps)
-3. Export.
+4. **Export avatar**
+
+### Can I use an image instead of drawing?
+
+SVG does support raster via `<image>`, and Figma will embed one automatically
+if your frame contains a bitmap. For this avatar it mostly doesn't work:
+
+- **The head can't turn.** Rotating a raster face reads as rotating a photo,
+  not as a head turning. This is why the rendered character PNG wasn't used.
+- **No pupil tracking, no blink, no smile** — all baked into the pixels.
+- **Weight**: a retina PNG inlined as base64 runs to hundreds of KB against
+  roughly 6KB of paths.
+- It blurs when scaled; vector doesn't.
+
+**Where it is reasonable:** a hybrid — raster for parts that never deform,
+vector for parts that animate. Hair as an image with a vector face and eyes,
+for instance. Seams can show when the head turns, but it's workable if you'd
+rather paint the hair than draw it. Tell me if you go this route and I'll
+handle the layering.
+
+Drawing with the pen tool gives you vector automatically. You only get raster
+if you *place* a PNG or JPG into the frame.
 
 ## 5. What to send me
 
