@@ -68,8 +68,8 @@ const IDLE_AFTER_MS = 2600;
 */
 const EYE_L = { cx: 416, cy: 472 };
 const EYE_R = { cx: 586, cy: 469 };
-const EYE_SCALE = 0.76;
-const EYE_DY = 6;
+const EYE_SCALE = 0.88;
+const EYE_DY = 4;
 
 function clamp(v: number, min: number, max: number) {
   return Math.min(max, Math.max(min, v));
@@ -96,8 +96,8 @@ function Eye({
 }) {
   const e = side === "L" ? EYE_L : EYE_R;
   const cy = e.cy + EYE_DY;
-  const rx = 42;
-  const ry = 30;
+  const rx = 44;
+  const ry = 33;
   return (
     <g clipPath={`url(#av-eye${side})`}>
       <g transform={`translate(${e.cx} ${cy}) scale(${EYE_SCALE}) translate(${-e.cx} ${-e.cy})`}>
@@ -267,10 +267,10 @@ export default function Avatar({ smiling = false }: { smiling?: boolean }) {
           {/* Almond windows: the lid line hides the top of the eyeball, which
               is what stops it reading as a bulging sphere on the skin. */}
           <clipPath id="av-eyeL">
-            <path d="M 376 480 Q 416 450 456 480 Q 416 510 376 480 Z" />
+            <path d="M 376 476 Q 416 420 456 476 Q 416 514 376 476 Z" />
           </clipPath>
           <clipPath id="av-eyeR">
-            <path d="M 547 477 Q 586 448 625 477 Q 586 507 547 477 Z" />
+            <path d="M 546 473 Q 586 417 626 473 Q 586 511 546 473 Z" />
           </clipPath>
         </defs>
 
