@@ -68,7 +68,7 @@ const IDLE_AFTER_MS = 2600;
 */
 const EYE_L = { cx: 416, cy: 472 };
 const EYE_R = { cx: 586, cy: 469 };
-const EYE_SCALE = 0.88;
+const EYE_SCALE = 0.82;
 const EYE_DY = 4;
 
 function clamp(v: number, min: number, max: number) {
