@@ -202,6 +202,23 @@ test.describe("command palette", () => {
 /* -------------------------------------------------------------------------- */
 
 test.describe("projects content", () => {
+  test("home links both flagship projects with their headline numbers", async ({ page }) => {
+    await page.goto("/");
+    const flagship = page.getByRole("navigation", { name: "Flagship work" });
+    await expect(flagship.getByRole("link", { name: /Ask Toronto.*23% → 59%/ })).toHaveAttribute(
+      "href",
+      "/projects/ask-toronto",
+    );
+    await expect(flagship.getByRole("link", { name: /ChronosML.*15\.2M/ })).toHaveAttribute("href", "/projects/chronosml");
+  });
+
+  test("team work is labelled as team work", async ({ page }) => {
+    await page.goto("/projects");
+    await expect(page.locator("article#global-trade-network")).toContainText("Team project");
+    await page.goto("/projects/aidlink");
+    await expect(page.getByText("I built the Flask backend and Firebase realtime state")).toBeVisible();
+  });
+
   test("Ask Toronto leads, and removed work is gone", async ({ page }) => {
     await page.goto("/projects");
     await expect(page.locator("main article").first()).toHaveAttribute("id", "ask-toronto");

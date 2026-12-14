@@ -49,8 +49,7 @@ Please help me with:
   - Double Specialist in Computer Science + Data Science, Minor in Economics.
 - **Location:** I split my time between Toronto, Canada and Temanggung, Central
   Java, Indonesia.
-- **Focus:** backend and distributed systems, applied machine learning, and
-  quantitative engineering.
+- **Focus:** backend engineering, low-latency systems and applied machine learning.
 - **Seeking:** Summer 2027 (May–Aug) internships in SWE, backend, ML/AI, data
   science or quantitative fintech. Open to 4-month or 12–16 week terms.
 - **Audience for the site:** recruiters and hiring managers in those fields.
@@ -174,7 +173,7 @@ to say "I can't answer that."**
   and 186 µs pinned vs 28 µs unpinned).
 - **Honest limit:** the signal is a hand-set linear model, not trained.
 
-### 3. Global Trade Network Dashboard (featured): Mar 2025, solo build
+### 3. Global Trade Network Dashboard (featured): Mar 2025, team project (3 contributors)
 
 **Global trade flows as a statistically filtered network graph.**
 
@@ -224,7 +223,7 @@ to say "I can't answer that."**
 **A live map matching disaster survivors with aid providers.**
 
 - Built in 24 hours with Python, Flask, Firebase (for realtime state) and
-  OpenStreetMap.
+  OpenStreetMap. I built the Flask backend and the Firebase realtime state.
 - I'm honest that it's a prototype.
 - **Write-up:** Devpost.
 

@@ -136,12 +136,14 @@ export default function ArchitectureStepper({ diagram }: { diagram: ArchDiagram 
           <h3 className="t-card">{node.label}</h3>
           <p className="text-[0.9375rem] leading-relaxed">{node.spec.role}</p>
           <dl className="mt-1 grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
-            <div className="flex flex-col gap-1">
-              <dt className="t-eyebrow">Latency / throughput</dt>
-              <dd className="t-num text-sm">
-                <Ph text={node.spec.performance} />
-              </dd>
-            </div>
+            {node.spec.performance ? (
+              <div className="flex flex-col gap-1">
+                <dt className="t-eyebrow">Latency / throughput</dt>
+                <dd className="t-num text-sm">
+                  <Ph text={node.spec.performance} />
+                </dd>
+              </div>
+            ) : null}
             <div className="flex flex-col gap-1">
               <dt className="t-eyebrow">Serialization format</dt>
               <dd className="t-num text-sm">{node.spec.format}</dd>

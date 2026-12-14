@@ -252,7 +252,6 @@ export const diagrams = {
         kind: "source",
         spec: {
           role: "Branch reports and spreadsheets that staff used to filter, merge and check by hand.",
-          performance: "Not published",
           format: "Excel, PDF",
           chosen: "Uploading to the platform",
           over: "Manual filtering, merging and checking",
@@ -268,7 +267,6 @@ export const diagrams = {
         kind: "process",
         spec: {
           role: "The regional office's existing self-hosted platform, which I extended with modules for Excel splitting and consolidation, spreadsheet validation, PDF processing and task management.",
-          performance: "Not published",
           format: "HTTP · AdminLTE / Bootstrap UI",
           chosen: "Queueing heavy jobs",
           over: "Processing files inside the request",
@@ -284,7 +282,6 @@ export const diagrams = {
         kind: "process",
         spec: {
           role: "Runs the heavy file jobs asynchronously, and the scheduled jobs behind the network monitor.",
-          performance: "Not published",
           format: "Task messages",
           chosen: "Background workers behind a broker",
           over: "Synchronous processing",
@@ -300,7 +297,6 @@ export const diagrams = {
         kind: "process",
         spec: {
           role: "Computes every figure and flags discrepancies before anything goes to a model.",
-          performance: "Not published",
           format: "Rows and flagged discrepancies",
           chosen: "Deterministic code computes the numbers",
           over: "Asking a model to compute them",
@@ -316,7 +312,6 @@ export const diagrams = {
         kind: "process",
         spec: {
           role: "Receives only minimized, non-customer data and returns a summary.",
-          performance: "Not published",
           format: "Schema-validated JSON",
           chosen: "Schema-validated JSON output",
           over: "Free-text answers",
@@ -332,7 +327,6 @@ export const diagrams = {
         kind: "sink",
         spec: {
           role: "Staff verify every AI-assisted summary before it is used.",
-          performance: "Not published",
           format: "Review screens",
           chosen: "A person signs off",
           over: "Using model output directly",

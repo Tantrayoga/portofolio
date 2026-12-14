@@ -15,8 +15,7 @@ open to change.
 Ariel Tantrayoga Pinaringan ("Tantra"), third-year undergraduate at the
 University of Toronto (St. George): Double Specialist in Computer Science +
 Data Science, Minor in Economics. Splits time between Toronto and Temanggung,
-Central Java. Backend and distributed systems, applied ML, quantitative
-engineering. President of PERMIKATO for 2026/2027.
+Central Java. Backend engineering, low-latency systems and applied ML. President of PERMIKATO for 2026/2027.
 
 Audience: recruiters and hiring managers for SWE, backend, ML/AI, data science
 and quantitative fintech internships.

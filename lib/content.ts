@@ -24,6 +24,7 @@ import type {
   Person,
   Project,
   Skill,
+  SkillUse,
 } from "./schema";
 
 export type { CategoryId, Chapter, Project, Skill } from "./schema";
@@ -37,7 +38,7 @@ export const person = {
   identity:
     "Third-year CS + Data Science at the University of Toronto. Backend engineering and applied machine learning.",
   positioning:
-    "Backend and distributed systems, applied machine learning, and quantitative engineering.",
+    "Backend engineering, low-latency systems and applied machine learning.",
   places: ["Toronto, CA", "Temanggung, Central Java, ID"],
   education: {
     school: "University of Toronto",
@@ -279,7 +280,7 @@ export const projects: Project[] = [
     description:
       "Modeled global trade flows for 100+ countries as a weighted network graph, applying Louvain community detection, a disparity filter, and centrality analysis to surface trade blocs and economic dependencies. The disparity filter is what makes it legible — raw trade data is a hairball, and filtering to statistically significant edges is what lets the blocs actually appear. Integrated World Bank GDP data and containerized it with Docker.",
     tier: "featured",
-    role: "Solo build",
+    role: "Team project — 3 contributors",
     tech: ["Python", "Dash", "NetworkX", "Plotly", "Docker"],
     skillsUsed: [
       { skill: "Python", context: "Data pipeline and graph analysis" },
@@ -434,7 +435,7 @@ export const projects: Project[] = [
     description:
       "Geospatial disaster-response coordination platform built in 24 hours, connecting survivors with aid providers through real-time map-based interaction.",
     tier: "archive",
-    role: "Hackathon team — 24 hours",
+    role: "Hackathon team — I built the Flask backend and Firebase realtime state",
     tech: ["Python", "Flask", "Firebase", "OpenStreetMap"],
     skillsUsed: [
       { skill: "Python", context: "Application backend" },
@@ -564,6 +565,23 @@ const SHORT_TITLE: Record<string, string> = {
   bri: "BRI Internship",
 };
 
+/**
+ * This site itself, as a piece of work: it is the only thing on the site that
+ * uses React, so without it React would read as unbacked.
+ */
+export const portfolioWork = {
+  id: "portfolio",
+  title: "This portfolio",
+  short: "This site",
+  href: "https://github.com/Tantrayoga/portofolio",
+  date: "Aug 2026 – Dec 2026",
+  skillsUsed: [
+    { skill: "React", context: "This site: React 19 on Next.js" },
+    { skill: "JavaScript", context: "This site, written in TypeScript" },
+    { skill: "Git/GitHub", context: "Source for this site, deployed to Vercel from GitHub" },
+  ],
+} satisfies Omit<SkillWork, "kind" | "context"> & { skillsUsed: SkillUse[] };
+
 /** Every project and role, as the things a skill can have been used in. */
 export const works: Omit<SkillWork, "context">[] = [
   ...projects.map((p) => ({
@@ -582,11 +600,20 @@ export const works: Omit<SkillWork, "context">[] = [
     href: `/projects#${e.id}`,
     date: e.period,
   })),
+  {
+    kind: "project" as const,
+    id: portfolioWork.id,
+    title: portfolioWork.title,
+    short: portfolioWork.short,
+    href: portfolioWork.href,
+    date: portfolioWork.date,
+  },
 ];
 
 function usesOf(workId: string) {
   const project = projects.find((p) => p.slug === workId);
   if (project) return project.skillsUsed;
+  if (workId === portfolioWork.id) return portfolioWork.skillsUsed;
   return experience.find((e) => e.id === workId)?.skillsUsed ?? [];
 }
 

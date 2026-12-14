@@ -121,7 +121,7 @@ export default function ProjectCard({
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
             <p className="t-eyebrow">
-              {flagship ? "Flagship" : project.role.split(" — ")[0]}
+              {flagship ? `Flagship · ${project.role.split(" — ")[0]}` : project.role.split(" — ")[0]}
             </p>
             <p className="t-meta">
               <Ph text={project.date} />

@@ -216,8 +216,8 @@ export const ArchNodeSchema = z.object({
   spec: z.object({
     /** What the stage does, in one or two sentences. */
     role: text,
-    /** Latency or throughput. A placeholder until it has been measured. */
-    performance: text,
+    /** Latency or throughput, when it has been measured. Omitted otherwise. */
+    performance: text.optional(),
     /** Wire or storage format at this stage. */
     format: text,
     chosen: text,

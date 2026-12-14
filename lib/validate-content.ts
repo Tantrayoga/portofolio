@@ -13,6 +13,7 @@ import {
   leadership,
   links,
   person,
+  portfolioWork,
   projects,
   skills,
 } from "./content";
@@ -84,6 +85,10 @@ export function assertContentValid() {
   // that names no project is a typo.
   for (const key of Object.keys(projectMedia)) {
     if (!slugs.has(key)) fail(`media slot "${key}" does not match any project`);
+  }
+
+  for (const use of portfolioWork.skillsUsed) {
+    if (!skillIds.has(use.skill)) fail(`portfolio work uses unknown skill "${use.skill}"`);
   }
 
   for (const role of experience) {
