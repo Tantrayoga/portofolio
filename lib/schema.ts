@@ -77,7 +77,7 @@ export const SkillUseSchema = z.object({
 export const ProjectLinkSchema = z.object({
   label: text,
   href,
-  kind: z.enum(["demo", "code", "writeup"]),
+  kind: z.enum(["demo", "code", "model", "writeup"]),
   note: text.optional(),
 });
 
@@ -159,7 +159,7 @@ export const ChapterSchema = z.object({
 
 /* --- Media -------------------------------------------------------------- */
 
-export const AspectSchema = z.enum(["16/9", "16/10", "3/2", "4/5", "1/1", "21/9"]);
+export const AspectSchema = z.enum(["16/9", "16/10", "3/2", "4/3", "4/5", "1/1", "21/9"]);
 
 const mediaBase = {
   /** Stable id, also the placeholder label. */

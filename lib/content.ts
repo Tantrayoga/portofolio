@@ -138,7 +138,15 @@ export const projects: Project[] = [
       { skill: "SQLite", context: "Read-only database built from four Toronto Open Data sources" },
       { skill: "FastAPI", context: "The local demo server" },
     ],
-    links: [{ label: "Code", href: "https://github.com/Tantrayoga/ask-toronto", kind: "code" }],
+    links: [
+      { label: "Code", href: "https://github.com/Tantrayoga/ask-toronto", kind: "code" },
+      {
+        label: "Model on Hugging Face",
+        href: "https://huggingface.co/tantrayoga/ask-toronto-sql-gguf",
+        kind: "model",
+        note: "4-bit GGUF · runs locally",
+      },
+    ],
     metrics: [
       { label: "Execution accuracy", value: "23% → 59%" },
       { label: "Abstention AUROC", value: "0.61 → 0.91" },
@@ -172,6 +180,12 @@ export const projects: Project[] = [
           why: "At F16 the two seeds are 6.1 points apart in accuracy and give the same output on only 62% of test questions. 4-bit cost one seed nothing and the other 4.4 points, so a single seed would have given either answer.",
         },
         {
+          title: "Serving speed on CPU",
+          chosen: "Keep the KV cache for the shared schema prompt between questions",
+          rejected: "Processing the full prompt again for every question",
+          why: "Every question shares the same system prompt, which holds the schema, so only the new question needs processing. On CPU alone that takes the 4-bit model from about 3.5 s to about 1 s per question, with identical outputs. Evaluation never uses it: every eval prompt is processed from scratch, so batch boundaries can't nudge the numbers.",
+        },
+        {
           title: "Trusting the model's SQL",
           chosen: "Parse with sqlglot, allow a single SELECT, open SQLite read-only with an authorizer and a timeout",
           rejected: "Relying on the model to refuse unsafe requests",
@@ -185,7 +199,8 @@ export const projects: Project[] = [
         "Abstention thresholds have to be re-tuned after quantizing. Carrying the F16 threshold over to 4-bit dropped one seed's abstention F1 from 0.772 to 0.721.",
         "Temperature scaling fit on validation brings ECE from about 0.4 to 0.17–0.19 for every variant, but it can't repair ranking metrics such as AURC, because it never changes the order of the confidences.",
         "Method: 2 seeds, 95% bootstrap CIs over items and over templates, McNemar and paired bootstrap tests. 61 tests, including injection attempts against the safety layer.",
-        "At 4-bit it decodes 97 tokens/s in 1.5 GB of RAM on an Apple M4 Pro.",
+        "At 4-bit it decodes 97 tokens/s in 1.5 GB of RAM on an Apple M4 Pro. Served on CPU only, schema caching brings an answer down from about 3.5 s to about 1 s.",
+        "The seed-1 4-bit model is published on Hugging Face (940 MiB; 55% execution accuracy on the test set). A CPU-only Docker Space is packaged too, but isn't live, because Hugging Face now requires a PRO account to run Docker Spaces.",
       ],
       retrospective:
         "Hand-verify the full test set, write more varied phrasings than 90 templates can give, and train more seeds to estimate how often 4-bit actually hurts.",

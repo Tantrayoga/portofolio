@@ -147,7 +147,11 @@ to say "I can't answer that."**
 - **Safety:** model SQL is parsed with sqlglot, single SELECT only; SQLite is
   read-only with an authorizer; queries time out. Injection is blocked even
   when the model fails to refuse. 61 tests.
-- **Links:** GitHub only (it runs locally).
+- **Serving:** reusing the schema's KV cache between questions takes a CPU-only
+  answer from about 3.5 s to about 1 s, with identical outputs.
+- **Links:** GitHub, plus the 4-bit model on Hugging Face
+  (tantrayoga/ask-toronto-sql-gguf). No live demo: a Docker Space is packaged
+  but not live, because Hugging Face requires PRO for Docker Spaces.
 
 ### 2. ChronosML (flagship): Sep 2026 – Dec 2026, solo
 

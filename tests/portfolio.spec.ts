@@ -238,6 +238,21 @@ test.describe("projects content", () => {
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
   });
+
+  test("Ask Toronto shows its demo, refusal and results, and links the model", async ({ page }) => {
+    await page.goto("/projects/ask-toronto");
+    await expect(page.getByRole("link", { name: /Model on Hugging Face/ })).toHaveAttribute(
+      "href",
+      "https://huggingface.co/tantrayoga/ask-toronto-sql-gguf",
+    );
+    await page.getByRole("button", { name: /View all 3 images/ }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("img")).toHaveAttribute("alt", /answering a question/);
+    await page.keyboard.press("ArrowRight");
+    await expect(dialog.getByRole("img")).toHaveAttribute("alt", /ABSTAIN/);
+    await page.keyboard.press("ArrowRight");
+    await expect(dialog.getByRole("img")).toHaveAttribute("alt", /reliability/);
+  });
 });
 
 /* -------------------------------------------------------------------------- */

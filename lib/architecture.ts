@@ -106,7 +106,7 @@ export const diagrams = {
         kind: "sink",
         spec: {
           role: "Shows the answer as a number, a chart, a ward map or a table depending on the result's shape, with the generated SQL and the model's confidence, or a clear refusal.",
-          performance: "Runs locally",
+          performance: "~1 s per question on CPU (4-bit)",
           format: "JSON to the browser",
           chosen: "Labelling the confidence as overconfident",
           over: "Showing it as a calibrated probability",
