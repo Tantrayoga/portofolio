@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { CSS_EASE, DUR } from "@/lib/motion";
-import { isFilled, type MediaSlot as Slot } from "@/lib/media";
+import { CSS_EASE, DUR, prefersReducedMotion } from "@/lib/motion";
+import { galleryOf, isFilled, type MediaSlot as Slot } from "@/lib/media";
+import Lightbox from "./lightbox";
 
 /*
   One swappable media box.
@@ -13,8 +14,8 @@ import { isFilled, type MediaSlot as Slot } from "@/lib/media";
   land. The slot's `tone` paints underneath while an image decodes, so it
   fades from a related colour rather than from white.
 
-  `reveal` wipes the media open with a clip-path instead of fading it — the
-  same entrance the rest of the site uses, applied to pictures.
+  `reveal` settles the media into place with opacity and a small scale: both
+  compositor-only properties, unlike the clip-path wipe this replaced.
 */
 export default function MediaSlot({
   slot,
@@ -34,17 +35,20 @@ export default function MediaSlot({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [shown, setShown] = useState(!reveal);
+  const [armed, setArmed] = useState(false);
+  const [shown, setShown] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
+  // Visible by default (so it is there without JS); only content below the
+  // fold is hidden and then revealed as it scrolls in.
   useEffect(() => {
     if (!reveal) return;
     const el = ref.current;
-    if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const raf = requestAnimationFrame(() => setShown(true));
-      return () => cancelAnimationFrame(raf);
-    }
+    if (!el || prefersReducedMotion()) return;
+    if (el.getBoundingClientRect().top < window.innerHeight * 0.9) return;
+
+    const raf = requestAnimationFrame(() => setArmed(true));
     const io = new IntersectionObserver(
       ([e]) => {
         if (e.isIntersecting) {
@@ -55,17 +59,45 @@ export default function MediaSlot({
       { rootMargin: "0px 0px -12% 0px", threshold: 0.05 },
     );
     io.observe(el);
-    return () => io.disconnect();
+    return () => {
+      cancelAnimationFrame(raf);
+      io.disconnect();
+    };
   }, [reveal]);
 
   useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
-    if (playing) void v.play().catch(() => {});
+    if (playing && !prefersReducedMotion()) void v.play().catch(() => {});
     else v.pause();
   }, [playing]);
 
   const filled = isFilled(slot);
+  const gallery = galleryOf(slot);
+  const fit = slot.fit === "contain" ? "object-contain" : "object-cover";
+  const hasGallery = gallery.length > 1;
+  const hidden = armed && !shown;
+
+  const image =
+    slot.kind === "image" && slot.src ? (
+      <Image
+        src={slot.src}
+        alt={hasGallery ? "" : slot.alt}
+        width={slot.width}
+        height={slot.height}
+        sizes={slot.sizes}
+        priority={priority}
+        // The optimiser can't resize an animated GIF without dropping frames.
+        unoptimized={slot.src.endsWith(".gif")}
+        loading={priority ? undefined : "lazy"}
+        onLoad={() => setLoaded(true)}
+        className={`h-full w-full ${fit}`}
+        style={{
+          opacity: loaded ? 1 : 0,
+          transition: `opacity ${DUR.base}s ${CSS_EASE.enter}`,
+        }}
+      />
+    ) : null;
 
   return (
     <div
@@ -73,14 +105,17 @@ export default function MediaSlot({
       className={`relative overflow-hidden ${rounded} ${className ?? ""}`}
       style={{
         aspectRatio: slot.aspect.replace("/", " / "),
-        backgroundColor: slot.tone ?? "var(--rule)",
+        backgroundColor: filled ? (slot.tone ?? "var(--rule)") : "var(--card)",
       }}
     >
       <div
-        className="absolute inset-0 will-change-[clip-path]"
+        className="absolute inset-0 will-change-transform"
         style={{
-          clipPath: shown ? "inset(0% 0 0 0)" : "inset(100% 0 0 0)",
-          transition: `clip-path ${DUR.slow}s ${CSS_EASE.enter}`,
+          opacity: hidden ? 0 : 1,
+          transform: hidden ? "scale(1.04)" : "none",
+          transition: armed
+            ? `opacity ${DUR.meaningful}s ${CSS_EASE.enter}, transform ${DUR.slow}s ${CSS_EASE.enter}`
+            : undefined,
         }}
       >
         {!filled ? (
@@ -104,56 +139,55 @@ export default function MediaSlot({
               <img src={slot.poster} alt={slot.alt} className="h-full w-full object-cover" />
             ) : null}
           </video>
-        ) : slot.kind === "image" && slot.src ? (
-          <Image
-            src={slot.src}
-            alt={slot.alt}
-            width={slot.width}
-            height={slot.height}
-            sizes={slot.sizes}
-            priority={priority}
-            loading={priority ? undefined : "lazy"}
-            onLoad={() => setLoaded(true)}
-            className="h-full w-full object-cover"
-            style={{
-              opacity: loaded ? 1 : 0,
-              transition: `opacity ${DUR.base}s ${CSS_EASE.enter}`,
-            }}
-          />
-        ) : null}
+        ) : hasGallery ? (
+          <button
+            type="button"
+            onClick={() => setLightboxIndex(0)}
+            aria-label={`${slot.alt} View all ${gallery.length} images.`}
+            className="group relative block h-full w-full cursor-zoom-in"
+          >
+            {image}
+            <span className="t-meta absolute bottom-3 right-3 rounded-full bg-black/70 px-2.5 py-1 text-white">
+              +{gallery.length - 1} more
+            </span>
+          </button>
+        ) : (
+          image
+        )}
       </div>
+
+      {hasGallery && lightboxIndex !== null ? (
+        <Lightbox
+          images={gallery}
+          index={lightboxIndex}
+          onIndexChange={setLightboxIndex}
+          onClose={() => setLightboxIndex(null)}
+        />
+      ) : null}
     </div>
   );
 }
 
 /*
-  Placeholder. Deliberately a designed object in the site palette — a soft
-  duotone wash with a fine grain and the slot label — rather than a grey box,
-  so an unfilled slot still looks intentional.
+  Placeholder. A designed object in the site's own tokens — a hairline grid
+  and the slot's exact specification — rather than a grey box, so an unfilled
+  slot reads as "reserved" in either theme, not as "broken".
 */
 function Placeholder({ slot }: { slot: Slot }) {
-  const label = slot.kind === "sequence" ? "frame sequence" : slot.kind;
   return (
     <div
-      className="relative flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center"
+      className="flex h-full w-full flex-col items-center justify-center gap-1.5 p-4 text-center"
       style={{
-        backgroundImage: `linear-gradient(140deg, ${slot.tone ?? "#dfe3e9"} 0%, var(--card) 100%)`,
+        backgroundColor: "var(--card)",
+        backgroundImage:
+          "linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px)",
+        backgroundSize: "32px 32px",
+        backgroundPosition: "center",
       }}
     >
-      <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.16]">
-        <filter id={`grain-${slot.id.replace(/\W/g, "")}`}>
-          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" />
-          <feColorMatrix type="saturate" values="0" />
-        </filter>
-        <rect
-          width="100%"
-          height="100%"
-          filter={`url(#grain-${slot.id.replace(/\W/g, "")})`}
-        />
-      </svg>
-      <span className="t-meta relative text-ink/55">{slot.id}</span>
-      <span className="t-meta relative text-ink/35" style={{ fontSize: 10 }}>
-        {label} · {slot.width}×{slot.height} · {slot.aspect}
+      <span className="t-meta rounded bg-card px-2 py-0.5 text-ink">{slot.id}</span>
+      <span className="t-meta rounded bg-card px-2 py-0.5">
+        {slot.kind} · {slot.width}×{slot.height} · {slot.aspect}
       </span>
     </div>
   );

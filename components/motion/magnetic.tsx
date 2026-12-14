@@ -29,11 +29,17 @@ export default function Magnetic({
   const y = useSpring(rawY, SPRING.magnet);
 
   useEffect(() => {
-    if (prefersReducedMotion() || isTouch()) return;
+    if (isTouch()) return;
     const el = ref.current;
     if (!el) return;
 
     const onMove = (e: PointerEvent) => {
+      // Checked per event, so the motion toggle takes effect immediately.
+      if (prefersReducedMotion()) {
+        rawX.set(0);
+        rawY.set(0);
+        return;
+      }
       const r = el.getBoundingClientRect();
       const cx = r.left + r.width / 2;
       const cy = r.top + r.height / 2;

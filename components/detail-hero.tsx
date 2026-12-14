@@ -56,7 +56,7 @@ export default function DetailHero({ slug, slot }: { slug: string; slot: Slot })
   }, [slug]);
 
   return (
-    <div ref={ref} className="mt-12 will-change-transform">
+    <div ref={ref} className="will-change-transform">
       <MediaSlot slot={slot} priority reveal={false} rounded="rounded-2xl" />
     </div>
   );

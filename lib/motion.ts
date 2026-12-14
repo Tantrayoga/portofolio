@@ -61,8 +61,16 @@ export const SPRING = {
 /** Trigger point for section entrances — 15% in, never at the very edge. */
 export const VIEWPORT_START = "top 85%";
 
+/**
+ * Two layers of motion safety. The visitor's explicit choice on the page
+ * (`data-motion` on <html>, set by the header toggle and the command palette)
+ * wins in either direction; with no explicit choice, the OS setting decides.
+ */
 export function prefersReducedMotion() {
   if (typeof window === "undefined") return false;
+  const explicit = document.documentElement.dataset.motion;
+  if (explicit === "reduced") return true;
+  if (explicit === "full") return false;
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 

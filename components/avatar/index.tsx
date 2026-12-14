@@ -2,14 +2,15 @@
 
 import { useEffect, useRef } from "react";
 import {
+  animate,
   motion,
   useAnimationFrame,
   useMotionValue,
-  useReducedMotion,
   useSpring,
   useTransform,
   type MotionValue,
 } from "framer-motion";
+import { useReducedMotionPref } from "@/lib/prefs";
 import {
   SKIN,
   Nose,
@@ -24,39 +25,50 @@ import {
 } from "./parts/art";
 
 /*
-  Hand-drawn artwork, animated.
+  The 13-layer avatar: hand-drawn artwork, animated.
 
-  The four heavy layers ship as WebP from public/avatar. They are painterly
-  traces — as SVG they came to 1.5MB against 214KB rasterised — and every one
-  of them only ever moves rigidly, which a raster handles perfectly. The small
-  features stay vector, because they have to move relative to the head.
+  Architecture. Four heavy layers ship as WebP from public/avatar (body,
+  hair-back, head, hair-front). They are painterly traces — 1.5MB as SVG
+  against 210KB rasterised — and each only ever moves rigidly, which a raster
+  handles perfectly. The nine facial features stay vector, because they move
+  relative to the head: nose, both brows, both mouths, and each eye split into
+  a fixed sclera and a tracking iris. Splitting by how a part moves, rather
+  than by what it is, is what keeps this both small and fully animatable; a
+  single SVG would be six times the bytes and a single raster could not blink.
 
-  Layer order matters: hair-back sits behind the head and hair-front in front,
-  with the features between them, so the whole stack turns as one unit.
+  Physics. Every channel is a critically damped spring (zeta ~1.0), so things
+  arrive and stop instead of wobbling. Eyes are the fastest, the head slower,
+  the torso slowest: a glance starts at the eyes, the head catches up, and the
+  body trails. Springs rather than tweens because the target changes on every
+  pointer event, and a spring blends from its current velocity instead of
+  restarting.
 
-  Motion design. The avatar follows the real cursor. Two things keep it reading
-  as attention rather than a puppet:
-
-  1. Eyes lead, head follows. The pupil spring is much faster than the head
-     spring, so a glance starts at the eyes and the head catches up.
-  2. Nothing overshoots. Both springs sit at or past critical damping, so the
-     head arrives and stops rather than wobbling.
-
-  Idle after a still cursor, so it never looks frozen mid-stare.
+  Behaviour is a small state machine over three blendable expressions (smile,
+  attentive, puzzled) plus gaze. Other components drive it through window
+  events, since the avatar lives in a different subtree from the nav, the chat
+  and the 404 page:
+    avatar:look        { x, y } | null   pin the gaze to a point, or release it
+    avatar:mood        boolean           smile (nav hover)
+    avatar:expression  "attentive" | "puzzled" | null
 */
-const EYE_SPRING = { stiffness: 320, damping: 32, mass: 0.5 }; // zeta ~1.27
-const HEAD_SPRING = { stiffness: 105, damping: 22, mass: 1.1 }; // zeta ~1.03
-const MOOD_SPRING = { stiffness: 90, damping: 18, mass: 0.8 };
+const EYE_SPRING = { stiffness: 280, damping: 26, mass: 0.6 }; // zeta ~1.00
+const HEAD_SPRING = { stiffness: 120, damping: 22, mass: 1 }; // zeta ~1.00
 /*
-  The torso follows the head at a fraction of its travel, on a slower spring so
-  it arrives late. That lag is the whole point: a head that turns while the
-  body stays rigid reads as a bobblehead, and matching them exactly reads as
-  one flat sprite sliding around.
+  The torso follows the head at a fraction of its travel, on the slowest
+  spring, so it arrives late. That lag is the point: a head that turns while
+  the body stays rigid reads as a bobblehead, and matching them exactly reads
+  as one flat sprite sliding around.
 */
-const BODY_SPRING = { stiffness: 58, damping: 21, mass: 1.4 }; // zeta ~1.15
+const BODY_SPRING = { stiffness: 60, damping: 20, mass: 1.65 }; // zeta ~1.00
 const BODY_FOLLOW = { x: 0.26, y: 0.16, rotate: 0.34 };
+const MOOD_SPRING = { stiffness: 90, damping: 18, mass: 0.8 };
 
 const IDLE_AFTER_MS = 2600;
+const BLINK_MIN_MS = 3200;
+const BLINK_MAX_MS = 5800;
+const BREATH_PERIOD_S = 5.8;
+
+export type AvatarExpression = "attentive" | "puzzled" | null;
 
 /*
   Geometry, all in the artwork's own 1000x1200 space.
@@ -71,10 +83,19 @@ const EYE_R = { cx: 586, cy: 469 };
 const EYE_SCALE = 0.82;
 const EYE_DY = 4;
 
+/*
+  The pupil's resting position sits a touch above dead-centre, and looking up
+  gets more travel than looking down. Without this, a target near the top of
+  the viewport reads as barely more than a straight-ahead gaze — dead-centre
+  eyes already read as "slightly down" against a round iris.
+*/
+const PUPIL_Y_BIAS = -5.6;
+const PUPIL_Y_GAIN_UP = 14;
+const PUPIL_Y_GAIN_DOWN = 8;
+
 function clamp(v: number, min: number, max: number) {
   return Math.min(max, Math.max(min, v));
 }
-
 
 /** One eye: clipped so the ball sits behind a lid line and can't escape. */
 function Eye({
@@ -92,7 +113,7 @@ function Eye({
   pupilX: MotionValue<number>;
   pupilY: MotionValue<number>;
   lidRise: MotionValue<number>;
-  blink?: string;
+  blink: MotionValue<number>;
 }) {
   const e = side === "L" ? EYE_L : EYE_R;
   const cy = e.cy + EYE_DY;
@@ -102,7 +123,14 @@ function Eye({
     <g clipPath={`url(#av-eye${side})`}>
       <g transform={`translate(${e.cx} ${cy}) scale(${EYE_SCALE}) translate(${-e.cx} ${-e.cy})`}>
         <Sclera />
+        {/* Halo travels with the pupil rather than sitting fixed behind it.
+            The sclera art is only painted to the shape of a neutral gaze, so
+            wherever the pupil lands there can be a sliver of its dark
+            outline/shadow strokes just past the iris's edge — this covers
+            exactly that spot, softened to a fade rather than a hard-edged
+            disc so it reads as part of the eye rather than a pasted patch. */}
         <motion.g style={{ x: pupilX, y: pupilY }}>
+          <ellipse cx={e.cx} cy={e.cy} rx={26} ry={26} fill="url(#av-iris-halo)" />
           <Iris />
         </motion.g>
       </g>
@@ -115,55 +143,76 @@ function Eye({
         fill={SKIN}
         style={{ y: lidRise }}
       />
-      {/* blink lid: collapsed at rest, snaps shut for a few frames */}
-      <rect
+      {/* blink lid: collapsed at rest, closes from the top for a few frames */}
+      <motion.rect
         x={e.cx - rx - 8}
         y={cy - ry - 10}
         width={(rx + 8) * 2}
         height={(ry + 10) * 2}
         fill={SKIN}
-        style={{ animation: blink, transformOrigin: `${e.cx}px ${cy - ry - 10}px` }}
+        style={{ scaleY: blink, originX: 0.5, originY: 0 }}
       />
     </g>
   );
 }
 
-export default function Avatar({ smiling = false }: { smiling?: boolean }) {
+export default function Avatar({
+  smiling = false,
+  expression = null,
+}: {
+  smiling?: boolean;
+  /** A held expression. Events can also set one; a prop wins while it is set. */
+  expression?: AvatarExpression;
+}) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const reduceMotion = useReducedMotion();
+  const reduced = useReducedMotionPref();
 
   const rawPupilX = useMotionValue(0);
-  const rawPupilY = useMotionValue(0);
+  const rawPupilY = useMotionValue(PUPIL_Y_BIAS);
   const rawHeadX = useMotionValue(0);
   const rawHeadY = useMotionValue(0);
   const rawHeadRotate = useMotionValue(0);
-  const rawMood = useMotionValue(0);
-  const rawIdleAmp = useMotionValue(1);
+  // Starts at a smile: that is the pose the server renders, and so the pose
+  // shown without JavaScript and under reduced motion.
+  const rawMood = useMotionValue(1);
+  const rawAttentive = useMotionValue(0);
+  const rawPuzzled = useMotionValue(0);
+  const rawIdleAmp = useMotionValue(0);
 
   const pupilX = useSpring(rawPupilX, EYE_SPRING);
   const pupilY = useSpring(rawPupilY, EYE_SPRING);
   const headTurn = useSpring(rawHeadX, HEAD_SPRING);
   const headTilt = useSpring(rawHeadY, HEAD_SPRING);
   const headRotate = useSpring(rawHeadRotate, HEAD_SPRING);
-  const mood = useSpring(rawMood, MOOD_SPRING);
   const bodyX = useSpring(rawHeadX, BODY_SPRING);
   const bodyY = useSpring(rawHeadY, BODY_SPRING);
   const bodyRotate = useSpring(rawHeadRotate, BODY_SPRING);
+  const mood = useSpring(rawMood, MOOD_SPRING);
+  const attentive = useSpring(rawAttentive, MOOD_SPRING);
+  const puzzled = useSpring(rawPuzzled, MOOD_SPRING);
   const idleAmp = useSpring(rawIdleAmp, MOOD_SPRING);
 
   const idleYaw = useMotionValue(0);
   const idlePitch = useMotionValue(0);
-  const lastMove = useRef(0);
+  const breath = useMotionValue(0);
+  const blink = useMotionValue(0);
+  const lastInput = useRef(0);
+
+  /* --- idle loop: sinusoidal breathing and a slow head sway ---------------- */
 
   useAnimationFrame((t) => {
-    if (reduceMotion) return;
+    if (reduced) return;
     const s = t / 1000;
     idleYaw.set(Math.sin(s / 3.7) * 6);
     idlePitch.set(Math.sin(s / 4.9 + 1.3) * 3);
-    if (lastMove.current && performance.now() - lastMove.current > IDLE_AFTER_MS) {
+    breath.set(Math.sin((s * Math.PI * 2) / BREATH_PERIOD_S) * 0.5 + 0.5);
+
+    // No pointer or keyboard input for a while: let go of the last target and
+    // fade the idle loop in, so it never looks frozen mid-stare.
+    if (performance.now() - lastInput.current > IDLE_AFTER_MS && rawIdleAmp.get() !== 1) {
       rawIdleAmp.set(1);
       rawPupilX.set(0);
-      rawPupilY.set(0);
+      rawPupilY.set(PUPIL_Y_BIAS);
       rawHeadX.set(0);
       rawHeadY.set(0);
       rawHeadRotate.set(0);
@@ -195,28 +244,123 @@ export default function Avatar({ smiling = false }: { smiling?: boolean }) {
     [bodyRotate, idleYaw, idleAmp] as const,
     ([r, i, a]) => (r as number) * BODY_FOLLOW.rotate + (i as number) * (a as number) * 0.05,
   );
+  const breathY = useTransform(
+    [breath, idleAmp] as const,
+    ([b, a]) => (b as number) * 1.8 * (a as number),
+  );
+  const breathScale = useTransform(
+    [breath, idleAmp] as const,
+    ([b, a]) => 1 + (b as number) * 0.006 * (a as number),
+  );
 
-  const browLift = useTransform(mood, (v) => v * -6);
+  /* --- expression blend ------------------------------------------------- */
+
   const smileOpacity = mood;
   const neutralOpacity = useTransform(mood, (v) => 1 - v);
   // A real smile pushes the lower lid up; the squint is what sells it.
   const lidRise = useTransform(mood, (v) => v * -7);
 
-  useEffect(() => {
-    rawMood.set(smiling ? 1 : 0);
-  }, [smiling, rawMood]);
+  // Brows: lift with a smile, tilt inward when listening, and split when
+  // puzzled (one raised, one flat). Left and right are the viewer's.
+  const browLeftY = useTransform(
+    [mood, attentive, puzzled] as const,
+    ([m, a, p]) => (m as number) * -6 + (a as number) * 3 + (p as number) * 3,
+  );
+  const browLeftRotate = useTransform(
+    [attentive, puzzled] as const,
+    ([a, p]) => (a as number) * 6 + (p as number) * 2,
+  );
+  const browRightY = useTransform(
+    [mood, attentive, puzzled] as const,
+    ([m, a, p]) => (m as number) * -6 + (a as number) * 3 + (p as number) * -15,
+  );
+  const browRightRotate = useTransform(
+    [attentive, puzzled] as const,
+    ([a, p]) => (a as number) * -6 + (p as number) * -5,
+  );
+
+  // The inputs to the expression, kept in refs so event handlers and effects
+  // always resolve against the latest of all of them.
+  const smilingRef = useRef(smiling);
+  const navSmileRef = useRef(false);
+  const propExpressionRef = useRef<AvatarExpression>(expression);
+  const eventExpressionRef = useRef<AvatarExpression>(null);
+  const reducedRef = useRef(reduced);
 
   useEffect(() => {
-    if (reduceMotion) return;
+    const resolve = () => {
+      if (reducedRef.current) {
+        // Static pose: a neutral smile, nothing else.
+        rawMood.set(1);
+        rawAttentive.set(0);
+        rawPuzzled.set(0);
+        return;
+      }
+      const held = propExpressionRef.current ?? eventExpressionRef.current;
+      const wantsSmile = smilingRef.current || navSmileRef.current;
+      if (held === "attentive") {
+        rawMood.set(wantsSmile ? 0.3 : 0.1);
+        rawAttentive.set(1);
+        rawPuzzled.set(0);
+      } else if (held === "puzzled") {
+        rawMood.set(wantsSmile ? 1 : 0);
+        rawAttentive.set(0);
+        rawPuzzled.set(wantsSmile ? 0 : 1);
+      } else {
+        rawMood.set(wantsSmile ? 1 : 0);
+        rawAttentive.set(0);
+        rawPuzzled.set(0);
+      }
+    };
 
-    // A pinned target (a hovered nav item) outranks the cursor, so the head
-    // commits to it instead of drifting as the pointer keeps moving.
+    smilingRef.current = smiling;
+    propExpressionRef.current = expression;
+    reducedRef.current = reduced;
+
+    // On first mount the smile is held for a beat, then relaxes: a greeting.
+    const settle = window.setTimeout(resolve, lastInput.current === 0 ? 1100 : 0);
+
+    const onMood = (e: Event) => {
+      navSmileRef.current = Boolean((e as CustomEvent<boolean>).detail);
+      resolve();
+    };
+    const onExpression = (e: Event) => {
+      eventExpressionRef.current = (e as CustomEvent<AvatarExpression>).detail ?? null;
+      resolve();
+    };
+    window.addEventListener("avatar:mood", onMood);
+    window.addEventListener("avatar:expression", onExpression);
+    return () => {
+      window.clearTimeout(settle);
+      window.removeEventListener("avatar:mood", onMood);
+      window.removeEventListener("avatar:expression", onExpression);
+    };
+  }, [smiling, expression, reduced, rawMood, rawAttentive, rawPuzzled]);
+
+  /* --- gaze: cursor, pinned targets, keyboard activity ------------------- */
+
+  useEffect(() => {
+    if (reduced) {
+      // Centre everything and stop. No listeners, no loops.
+      rawIdleAmp.set(0);
+      rawPupilX.set(0);
+      rawPupilY.set(PUPIL_Y_BIAS);
+      rawHeadX.set(0);
+      rawHeadY.set(0);
+      rawHeadRotate.set(0);
+      return;
+    }
+
+    lastInput.current = performance.now() - IDLE_AFTER_MS + 600;
+
+    // A pinned target (a hovered nav item, the chat caret) outranks the
+    // cursor, so the head commits to it instead of drifting with the pointer.
     let pinned: { x: number; y: number } | null = null;
 
     const orient = (px: number, py: number, gain: number) => {
       const el = rootRef.current;
       if (!el) return;
-      lastMove.current = performance.now();
+      lastInput.current = performance.now();
       rawIdleAmp.set(0);
 
       const rect = el.getBoundingClientRect();
@@ -226,9 +370,10 @@ export default function Avatar({ smiling = false }: { smiling?: boolean }) {
       const nx = clamp((px - originX) / (window.innerWidth * 0.42), -1, 1);
       const ny = clamp((py - originY) / (window.innerHeight * 0.5), -1, 1);
 
-      // Ranges are in artwork units: 1000 wide, so roughly 2.5x the old canvas.
+      // Ranges are in artwork units, on the 1000-wide canvas.
+      const vGain = ny < 0 ? PUPIL_Y_GAIN_UP : PUPIL_Y_GAIN_DOWN;
       rawPupilX.set(nx * 14 * gain);
-      rawPupilY.set(ny * 9 * gain);
+      rawPupilY.set(ny * vGain * gain + PUPIL_Y_BIAS);
       rawHeadX.set(nx * 40 * gain);
       rawHeadY.set(ny * 26 * gain);
       rawHeadRotate.set(nx * 4 * gain);
@@ -245,15 +390,47 @@ export default function Avatar({ smiling = false }: { smiling?: boolean }) {
       if (point) orient(point.x, point.y, 1.15);
     };
 
+    // Typing counts as activity: it holds the idle loop off without moving
+    // the gaze anywhere new.
+    const onKey = () => {
+      lastInput.current = performance.now();
+      rawIdleAmp.set(0);
+    };
+
     window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("keydown", onKey);
     window.addEventListener("avatar:look", onLook);
     return () => {
       window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("keydown", onKey);
       window.removeEventListener("avatar:look", onLook);
     };
-  }, [reduceMotion, rawPupilX, rawPupilY, rawHeadX, rawHeadY, rawHeadRotate, rawIdleAmp]);
+  }, [reduced, rawPupilX, rawPupilY, rawHeadX, rawHeadY, rawHeadRotate, rawIdleAmp]);
 
-  const blink = reduceMotion ? undefined : "blink 6.4s ease-in-out infinite";
+  /* --- blinking: irregular, like a person ---------------------------------- */
+
+  useEffect(() => {
+    if (reduced) {
+      blink.set(0);
+      return;
+    }
+    let timer = 0;
+    let stopped = false;
+    const next = () => {
+      const wait = BLINK_MIN_MS + Math.random() * (BLINK_MAX_MS - BLINK_MIN_MS);
+      timer = window.setTimeout(() => {
+        if (stopped) return;
+        // Shut fast, open a little slower.
+        animate(blink, [0, 1, 0], { duration: 0.17, times: [0, 0.4, 1], ease: "easeInOut" });
+        next();
+      }, wait);
+    };
+    next();
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+    };
+  }, [reduced, blink]);
 
   return (
     <div ref={rootRef} className="h-full w-full select-none">
@@ -272,10 +449,18 @@ export default function Avatar({ smiling = false }: { smiling?: boolean }) {
           <clipPath id="av-eyeR">
             <path d="M 546 473 Q 586 417 626 473 Q 586 511 546 473 Z" />
           </clipPath>
+          {/* Solid at the centre, fading to nothing well before its own
+              edge — a hard-edged disc read as a pasted patch; this blends
+              into the hand-drawn sclera shading around it instead. */}
+          <radialGradient id="av-iris-halo">
+            <stop offset="45%" stopColor="#ffffff" stopOpacity="1" />
+            <stop offset="78%" stopColor="#ffffff" stopOpacity="1" />
+            <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+          </radialGradient>
         </defs>
 
-        {/* torso — trails the head, with the breathing loop nested inside so
-            the CSS animation and the spring don't fight for `transform` */}
+        {/* torso — trails the head, with the breathing nested inside so the
+            two transforms compose instead of fighting */}
         <motion.g
           style={{
             x: bodyXFinal,
@@ -284,17 +469,12 @@ export default function Avatar({ smiling = false }: { smiling?: boolean }) {
             transformOrigin: "500px 1200px",
           }}
         >
-          <g
-            style={{
-              animation: reduceMotion ? undefined : "breathe 5.8s ease-in-out infinite",
-              transformOrigin: "500px 1200px",
-            }}
-          >
+          <motion.g style={{ y: breathY, scaleY: breathScale, originX: 0.5, originY: 1 }}>
             {/* Raised slightly so the body's neck tucks under the head's chin — a
                 butt-joint between two alpha edges leaves a visible seam, and the
-                torso now moves independently, which would open it further. */}
+                torso moves independently, which would open it further. */}
             <image href="/avatar/body.webp" x="0" y="-12" width="1000" height="1200" />
-          </g>
+          </motion.g>
         </motion.g>
 
         {/* head — everything here turns together */}
@@ -323,8 +503,10 @@ export default function Avatar({ smiling = false }: { smiling?: boolean }) {
             blink={blink}
           />
 
-          <motion.g style={{ y: browLift }}>
+          <motion.g style={{ y: browLeftY, rotate: browLeftRotate, originX: 0.5, originY: 0.5 }}>
             <BrowLeft />
+          </motion.g>
+          <motion.g style={{ y: browRightY, rotate: browRightRotate, originX: 0.5, originY: 0.5 }}>
             <BrowRight />
           </motion.g>
 

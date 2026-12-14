@@ -1,10 +1,11 @@
 import type { MetadataRoute } from "next";
+import { siteUrl } from "@/lib/site-url";
 import { projects } from "@/lib/content";
 
-const base = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+const base = siteUrl;
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const routes = ["", "/projects", "/skills", "/about"].map((path) => ({
+  const routes = ["", "/projects", "/skills"].map((path) => ({
     url: `${base}${path}`,
     lastModified: new Date(),
     changeFrequency: "monthly" as const,

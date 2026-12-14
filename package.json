@@ -7,23 +7,34 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "build:avatar": "node scripts/build-avatar.mjs"
+    "build:avatar": "node scripts/build-avatar.mjs",
+    "check:placeholders": "node scripts/check-placeholders.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "d3-force": "^3.0.0",
+    "d3-scale": "^4.0.3",
+    "d3-shape": "^3.2.1",
     "framer-motion": "^13.1.1",
     "gsap": "^3.15.0",
     "lenis": "^1.3.26",
     "next": "16.3.2",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "three": "^0.185.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4",
     "@types/d3-force": "^3.0.10",
+    "@types/d3-scale": "^4.0.9",
+    "@types/d3-shape": "^3.2.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.185.4",
     "eslint": "^9",
     "eslint-config-next": "16.3.2",
     "playwright": "^1.62.1",

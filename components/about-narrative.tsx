@@ -1,241 +1,425 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import RevealLines from "./motion/reveal-lines";
 import CountUp from "./motion/count-up";
+import RevealLines from "./motion/reveal-lines";
 import MediaSlot from "./media/media-slot";
-import CanvasSequence from "./media/canvas-sequence";
-import { EASE, prefersReducedMotion } from "@/lib/motion";
-import { chapters } from "@/lib/content";
-import { aboutMedia, type SequenceSlot } from "@/lib/media";
+import TerminalWindow from "./about/terminal-window";
+import Collage from "./about/collage";
+import Portal from "./ui/portal";
+import { chapters, type Chapter } from "@/lib/content";
+import { aboutMedia } from "@/lib/media";
+import { prefersReducedMotion } from "@/lib/motion";
+import { useReducedMotionPref } from "@/lib/prefs";
+import { useMediaQuery } from "@/lib/use-media";
 
 gsap.registerPlugin(ScrollTrigger);
 
 /*
-  Sticky media, scrolling copy — the workhorse pattern.
+  The About scroll narrative. Two render paths over the same data.
 
-  The media column is a real sticky element and the copy column is taller, so
-  the picture holds while the text moves past it. That's more robust than
-  ScrollTrigger's pin (no pin-spacer, no layout takeover) and it degrades to a
-  plain stack below `lg` simply by dropping `position: sticky`.
+  Desktop with motion on: a pinned, scrubbed deck. The root holds one screen
+  of scroll per chapter and a `position: sticky` viewport stays put while
+  GSAP scrubs each chapter's card up over the one beneath it. Sticky rather
+  than ScrollTrigger's `pin: true` because it holds the element with no
+  pin-spacer and no layout takeover, and because the browser keeps doing the
+  scrolling: native scrollbar, native momentum, no scroll-jacking.
 
-  Scroll position then drives, as scrubbers rather than played timelines:
-    · layered parallax — the media drifts against the copy by a few percent
-    · scale-through   — the media grows as its chapter exits, so the next
-                        chapter emerges from inside it rather than after it
-    · text beats      — each paragraph settles at its own scroll point
+  Everything scrubbed is `transform` or `opacity` (translate3d, scale,
+  rotate). The first version wiped cards open with `clip-path`, which repaints
+  the whole card on every scroll frame; sliding the card on the compositor
+  costs nothing per frame. Text is moved, never faded, so a paragraph is never
+  left at a contrast-failing half opacity mid-scroll.
 
-  Everything animated is transform. Body copy is never faded: half-opacity text
-  mid-scrub is a genuine contrast failure for anyone who stops there, which is
-  exactly what axe flagged on the previous pass.
+  Mobile, reduced motion, or no JavaScript: a plain vertical reading flow. No
+  pinning, no scrub.
 
-  Mobile is not this with sticky removed and hoped for. Pinned scrubbing on a
-  phone is a known disaster, so below `lg` the media becomes a full-width
-  moment above its chapter, revealed once by clip-path, with no scrub at all.
+  Both paths are in the server HTML and CSS picks one before hydration (see
+  `.about-pinned` / `.about-stacked` in globals.css), so the layout does not
+  jump when JavaScript arrives. After hydration only the active path is kept.
 */
+const subscribeNever = () => () => {};
+
 export default function AboutNarrative() {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(chapters[0].id);
-  const [progress, setProgress] = useState(0);
-
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-
-    // Progress and chapter tracking are worth having even with no choreography.
-    const baseCtx = gsap.context(() => {
-      ScrollTrigger.create({
-        trigger: root,
-        start: "top top",
-        end: "bottom bottom",
-        onUpdate: (self) => setProgress(self.progress),
-      });
-      gsap.utils.toArray<HTMLElement>("[data-chapter]").forEach((section) => {
-        ScrollTrigger.create({
-          trigger: section,
-          start: "top 55%",
-          end: "bottom 45%",
-          onToggle: (self) => self.isActive && setActive(section.id),
-        });
-      });
-    }, root);
-
-    if (prefersReducedMotion() || window.innerWidth < 1024) {
-      return () => baseCtx.revert();
-    }
-
-    const ctx = gsap.context(() => {
-      gsap.utils.toArray<HTMLElement>("[data-chapter]").forEach((section) => {
-        const media = section.querySelector<HTMLElement>("[data-media]");
-
-        if (media) {
-          gsap.fromTo(
-            media,
-            { yPercent: 3.5 },
-            {
-              yPercent: -3.5,
-              ease: "none",
-              scrollTrigger: {
-                trigger: section,
-                start: "top bottom",
-                end: "bottom top",
-                scrub: 1,
-              },
-            },
-          );
-
-          gsap.fromTo(
-            media,
-            { scale: 1 },
-            {
-              scale: 1.08,
-              ease: EASE.glide,
-              scrollTrigger: {
-                trigger: section,
-                start: "bottom 80%",
-                end: "bottom 15%",
-                scrub: 1,
-              },
-            },
-          );
-        }
-
-        gsap.utils.toArray<HTMLElement>("[data-beat]", section).forEach((el) => {
-          gsap.fromTo(
-            el,
-            { y: 26 },
-            {
-              y: 0,
-              ease: EASE.glide,
-              scrollTrigger: {
-                trigger: el,
-                start: "top 92%",
-                end: "top 62%",
-                scrub: 1,
-              },
-            },
-          );
-        });
-      });
-    }, root);
-
-    return () => {
-      ctx.revert();
-      baseCtx.revert();
-    };
-  }, []);
+  const hydrated = useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false,
+  );
+  const wide = useMediaQuery("(min-width: 1024px)");
+  const reduced = useReducedMotionPref();
+  const pinned = wide && !reduced;
 
   return (
     <>
-      <div
-        aria-hidden
-        className="fixed inset-x-0 top-0 z-40 h-0.5 origin-left bg-accent will-change-transform"
-        style={{ transform: `scaleX(${progress})` }}
-      />
+      <div className={hydrated ? undefined : "about-pinned js-only"}>
+        {!hydrated || pinned ? <PinnedNarrative active={hydrated && pinned} /> : null}
+      </div>
+      <div className={hydrated ? undefined : "about-stacked no-js-show"}>
+        {!hydrated || !pinned ? <StackedNarrative /> : null}
+      </div>
+    </>
+  );
+}
 
-      <div ref={rootRef} className="grid gap-12 lg:grid-cols-[13rem_1fr] lg:gap-14">
-        <aside className="hidden lg:block">
-          <nav aria-label="Chapters" className="sticky top-24">
-            <ol className="flex flex-col border-l border-rule">
-              {chapters.map((chapter, i) => {
-                const isActive = chapter.id === active;
-                return (
-                  <li key={chapter.id}>
-                    <a
-                      href={`#${chapter.id}`}
-                      aria-current={isActive ? "step" : undefined}
-                      className={`-ml-px flex items-baseline gap-3 border-l-2 py-2.5 pl-4 text-sm transition-colors duration-[var(--dur-micro-slow)] ${
-                        isActive
-                          ? "border-accent text-ink"
-                          : "border-transparent text-graphite hover:text-ink"
-                      }`}
-                    >
-                      <span className="t-meta">{String(i + 1).padStart(2, "0")}</span>
-                      {chapter.title}
-                    </a>
-                  </li>
-                );
-              })}
-            </ol>
-          </nav>
-        </aside>
+/* --- Shared chapter copy -------------------------------------------------- */
 
-        <div className="flex flex-col">
-          {chapters.map((chapter, i) => {
-            const slot = aboutMedia[chapter.id];
-            const mediaRight = i % 2 === 1;
+function ChapterHeading({ chapter, index }: { chapter: Chapter; index: number }) {
+  return (
+    <div className="flex items-baseline gap-4">
+      <span className="t-meta text-accent">{String(index + 1).padStart(2, "0")}</span>
+      <span className="t-eyebrow">{chapter.label}</span>
+    </div>
+  );
+}
 
-            return (
-              <section
-                key={chapter.id}
-                id={chapter.id}
-                data-chapter
-                className="grid scroll-mt-28 items-start gap-8 py-14 lg:grid-cols-2 lg:gap-x-16 lg:py-0"
-              >
-                <div
-                  className={`lg:sticky lg:top-[17vh] lg:flex lg:h-[66vh] lg:items-center ${
-                    mediaRight ? "lg:order-2" : ""
+const linkClass =
+  "t-meta inline-flex min-h-6 w-fit items-center text-accent underline decoration-accent/40 underline-offset-4 transition-colors duration-[var(--dur-micro)] hover:decoration-accent";
+
+/* --- Desktop: pinned, scrubbed deck ------------------------------------- */
+
+function PinnedNarrative({ active }: { active: boolean }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const panelRefs = useRef<(HTMLElement | null)[]>([]);
+  const lineRefs = useRef<HTMLElement[][]>(chapters.map(() => []));
+  const collageRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const [current, setCurrent] = useState(chapters[0].id);
+
+  // Stable per-chapter ref callbacks. Lines register themselves at commit
+  // time, so nothing reads or resets a ref during render.
+  const registerLine = useMemo(
+    () =>
+      chapters.map((_, i) => (el: HTMLElement | null) => {
+        if (el && !lineRefs.current[i].includes(el)) lineRefs.current[i].push(el);
+      }),
+    [],
+  );
+
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root || !active || prefersReducedMotion()) return;
+
+    // Height is set in pixels off window.innerHeight, in the same breath as
+    // the segment maths that depends on it. Trusting a CSS `vh` string to
+    // land on exactly the same number breaks under page zoom and rounding,
+    // and shows up as the last chapter running out of scroll.
+    const setRootHeight = () => {
+      root.style.height = `${(chapters.length + 1) * window.innerHeight}px`;
+    };
+    setRootHeight();
+
+    const ctx = gsap.context(() => {
+      // A sticky child stays stuck for (root height - one viewport) of
+      // scroll, so each chapter gets an equal slice of that range.
+      const segment = () => (root.offsetHeight - window.innerHeight) / chapters.length;
+
+      chapters.forEach((chapter, i) => {
+        const panel = panelRefs.current[i];
+        const below = i > 0 ? panelRefs.current[i - 1] : null;
+        const lines = lineRefs.current[i];
+        const prints = collageRefs.current[i]?.querySelectorAll<HTMLElement>("[data-collage-img]");
+
+        // Each segment is: hold the current card (DWELL), then bring the next
+        // one in. Without the hold a card would start being covered the
+        // moment it arrived.
+        const DWELL = 0.4;
+
+        // The chapter counter flips when the incoming card is mostly in.
+        ScrollTrigger.create({
+          trigger: root,
+          start: () => `top+=${Math.max(0, i - 1 + 0.7) * segment()} top`,
+          end: () => `top+=${(i + 0.7) * segment()} top`,
+          onToggle: (self) => {
+            if (self.isActive) setCurrent(chapter.id);
+          },
+        });
+
+        // The first card is already in place; it has nothing to scrub in.
+        if (i === 0) return;
+
+        const tl = gsap.timeline({
+          defaults: { ease: "none", force3D: true },
+          scrollTrigger: {
+            trigger: root,
+            start: () => `top+=${(i - 1) * segment()} top`,
+            end: () => `top+=${i * segment()} top`,
+            scrub: 0.6,
+            invalidateOnRefresh: true,
+          },
+        });
+        // Pin the timeline's length to exactly one segment.
+        tl.to({}, { duration: 1 }, 0);
+
+        // The card slides up over the previous one: translate3d only. The
+        // server HTML parks it with a CSS transform; hand that over to GSAP as
+        // yPercent first, or the two offsets would add up.
+        if (panel) {
+          gsap.set(panel, { y: 0, yPercent: 100 });
+          tl.fromTo(panel, { yPercent: 100 }, { yPercent: 0, duration: 0.45 }, DWELL);
+        }
+
+        // The card underneath settles back a little as it is covered.
+        if (below?.firstElementChild) {
+          tl.fromTo(
+            below.firstElementChild,
+            { scale: 1 },
+            { scale: 0.95, duration: 0.45, transformOrigin: "50% 40%" },
+            DWELL,
+          );
+        }
+
+        // Text rises out of its mask. Moved, never faded.
+        if (lines.length) {
+          tl.fromTo(
+            lines,
+            { yPercent: 110 },
+            { yPercent: 0, stagger: 0.04, duration: 0.28 },
+            DWELL + 0.2,
+          );
+        }
+
+        // Prints drop onto the table with a slight, alternating tilt.
+        if (prints && prints.length) {
+          tl.fromTo(
+            prints,
+            { yPercent: 22, rotate: -5, opacity: 0 },
+            {
+              yPercent: 0,
+              rotate: (index: number) => (index % 2 === 0 ? 1.5 : -3),
+              opacity: 1,
+              stagger: 0.08,
+              duration: 0.3,
+            },
+            DWELL + 0.18,
+          );
+        }
+      });
+    }, root);
+
+    const onResize = () => {
+      setRootHeight();
+      ScrollTrigger.refresh();
+    };
+    window.addEventListener("resize", onResize);
+
+    return () => {
+      window.removeEventListener("resize", onResize);
+      ctx.revert();
+      root.style.height = "";
+    };
+  }, [active]);
+
+  return (
+    <div ref={rootRef} style={{ height: `${(chapters.length + 1) * 100}vh` }} className="relative">
+      <div className="sticky top-0 h-screen overflow-hidden">
+        <nav
+          aria-label="Chapter progress"
+          className="absolute left-6 top-1/2 z-20 hidden -translate-y-1/2 xl:block"
+        >
+          <ol className="flex flex-col gap-3 border-l border-rule pl-4">
+            {chapters.map((chapter, i) => (
+              <li key={chapter.id} aria-current={chapter.id === current ? "step" : undefined}>
+                <span
+                  className={`t-meta block transition-colors duration-[var(--dur-micro-slow)] ${
+                    chapter.id === current ? "text-accent" : ""
                   }`}
                 >
-                  <figure data-media className="w-full will-change-transform">
-                    {slot.kind === "sequence" ? (
-                      <CanvasSequence slot={slot as SequenceSlot} />
-                    ) : (
-                      <MediaSlot slot={slot} />
-                    )}
-                    {slot.caption ? (
-                      <figcaption className="t-meta mt-3">{slot.caption}</figcaption>
-                    ) : null}
-                  </figure>
+                  {String(i + 1).padStart(2, "0")}
+                  <span className="sr-only"> {chapter.title}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </nav>
+
+        {chapters.map((chapter, i) => {
+          const slot = aboutMedia[chapter.id];
+          const mediaRight = i % 2 === 1;
+
+          return (
+            <section
+              key={chapter.id}
+              ref={(el) => {
+                panelRefs.current[i] = el;
+              }}
+              aria-labelledby={`chapter-${chapter.id}`}
+              className="absolute inset-0 border-t border-rule bg-paper will-change-transform"
+              // Cards after the first start below the fold, in the HTML, so
+              // nothing flashes stacked before the timelines attach.
+              style={{ zIndex: i + 1, transform: i === 0 ? undefined : "translate3d(0, 100%, 0)" }}
+            >
+              <div className="mx-auto grid h-full w-full max-w-6xl items-center gap-14 px-8 lg:grid-cols-2 xl:px-20">
+                <div className={mediaRight ? "lg:order-2" : ""}>
+                  {chapter.id === "projects" || !slot ? (
+                    <TerminalWindow />
+                  ) : (
+                    <div
+                      ref={(el) => {
+                        collageRefs.current[i] = el;
+                      }}
+                      className={slot.aspect === "4/5" || slot.aspect === "1/1" ? "mx-auto max-w-[24rem]" : ""}
+                    >
+                      <Collage slot={slot} />
+                    </div>
+                  )}
                 </div>
 
-                <div
-                  className={`flex flex-col justify-center lg:gap-[8vh] lg:py-[13vh] ${
-                    mediaRight ? "lg:order-1" : ""
-                  }`}
-                >
+                <div className={`flex flex-col gap-6 ${mediaRight ? "lg:order-1" : ""}`}>
                   <div>
-                    <div className="flex items-baseline gap-4">
-                      <span className="t-meta text-accent">
-                        {String(i + 1).padStart(2, "0")}
+                    <ChapterHeading chapter={chapter} index={i} />
+                    <h2 id={`chapter-${chapter.id}`} className="t-chapter mt-5 max-w-[20ch]">
+                      <span className="block overflow-hidden pb-[0.1em]">
+                        <span ref={registerLine[i]} className="block will-change-transform">
+                          {chapter.title}
+                        </span>
                       </span>
-                      <span className="t-eyebrow">{chapter.label}</span>
-                    </div>
-                    <RevealLines
-                      as="h2"
-                      className="t-chapter mt-5 max-w-[20ch]"
-                      lines={[chapter.title]}
-                    />
+                    </h2>
                   </div>
 
-                  <div className="mt-6 flex flex-col gap-5 lg:mt-0">
+                  <div className="flex flex-col gap-5">
                     {chapter.paragraphs.map((paragraph) => (
-                      <p
-                        key={paragraph.slice(0, 28)}
-                        data-beat
-                        className="t-body will-change-transform"
-                      >
-                        {paragraph}
+                      <p key={paragraph.slice(0, 28)} className="t-body overflow-hidden pb-[0.1em]">
+                        <span ref={registerLine[i]} className="block will-change-transform">
+                          {paragraph}
+                        </span>
                       </p>
                     ))}
                   </div>
 
                   {chapter.stat ? (
-                    <figure
-                      data-beat
-                      className="mt-9 flex flex-col gap-1 border-l-2 border-accent pl-6 will-change-transform lg:mt-0"
-                    >
-                      <CountUp value={chapter.stat.value} className="t-stat" />
+                    <figure className="mt-2 flex flex-col gap-1 border-l-2 border-accent pl-6">
+                      <span className="overflow-hidden pb-[0.1em]">
+                        <span ref={registerLine[i]} className="block will-change-transform">
+                          <CountUp value={chapter.stat.value} className="t-stat" />
+                        </span>
+                      </span>
                       <figcaption className="t-meta">{chapter.stat.caption}</figcaption>
                     </figure>
                   ) : null}
+
+                  {chapter.link ? (
+                    <span className="overflow-hidden pb-[0.1em]">
+                      <a
+                        ref={registerLine[i]}
+                        href={chapter.link.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={linkClass}
+                      >
+                        {chapter.link.label} ↗
+                      </a>
+                    </span>
+                  ) : null}
                 </div>
-              </section>
-            );
-          })}
-        </div>
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* --- Mobile / reduced motion / no JS: plain reading flow ---------------- */
+
+function StackedNarrative() {
+  const barRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const bar = barRef.current;
+    if (!bar || prefersReducedMotion()) return;
+    const ctx = gsap.context(() => {
+      // A reading-progress hairline. scaleX on the compositor, no state.
+      gsap.fromTo(
+        bar,
+        { scaleX: 0 },
+        {
+          scaleX: 1,
+          ease: "none",
+          scrollTrigger: {
+            trigger: document.documentElement,
+            start: "top top",
+            end: "bottom bottom",
+            scrub: true,
+          },
+        },
+      );
+    });
+    return () => ctx.revert();
+  }, []);
+
+  return (
+    <>
+      <Portal>
+        <div
+          ref={barRef}
+          aria-hidden
+          className="fixed inset-x-0 top-0 z-40 h-0.5 origin-left bg-accent will-change-transform"
+          style={{ transform: "scaleX(0)" }}
+        />
+      </Portal>
+
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-20 px-6 sm:px-8">
+        {chapters.map((chapter, i) => {
+          const slot = aboutMedia[chapter.id];
+
+          return (
+            <section
+              key={chapter.id}
+              aria-labelledby={`chapter-stacked-${chapter.id}`}
+              className="flex flex-col gap-8"
+            >
+              <div className={slot && (slot.aspect === "4/5" || slot.aspect === "1/1") ? "max-w-sm" : "w-full"}>
+                {chapter.id === "projects" || !slot ? (
+                  <TerminalWindow />
+                ) : (
+                  <>
+                    <MediaSlot slot={slot} rounded="rounded-xl" />
+                    {slot.caption ? <p className="t-meta mt-3">{slot.caption}</p> : null}
+                  </>
+                )}
+              </div>
+
+              <div>
+                <ChapterHeading chapter={chapter} index={i} />
+                <RevealLines
+                  as="h2"
+                  id={`chapter-stacked-${chapter.id}`}
+                  className="t-chapter mt-5 max-w-[20ch]"
+                  lines={[chapter.title]}
+                />
+              </div>
+
+              <div className="flex flex-col gap-5">
+                {chapter.paragraphs.map((paragraph) => (
+                  <p key={paragraph.slice(0, 28)} className="t-body">
+                    {paragraph}
+                  </p>
+                ))}
+              </div>
+
+              {chapter.stat ? (
+                <figure className="flex flex-col gap-1 border-l-2 border-accent pl-6">
+                  <CountUp value={chapter.stat.value} className="t-stat" />
+                  <figcaption className="t-meta">{chapter.stat.caption}</figcaption>
+                </figure>
+              ) : null}
+
+              {chapter.link ? (
+                <a
+                  href={chapter.link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={linkClass}
+                >
+                  {chapter.link.label} ↗
+                </a>
+              ) : null}
+            </section>
+          );
+        })}
       </div>
     </>
   );

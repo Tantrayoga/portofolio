@@ -1,20 +1,28 @@
 import type { Metadata } from "next";
-import { Instrument_Serif, Archivo, JetBrains_Mono } from "next/font/google";
+import { Fraunces, Archivo, JetBrains_Mono } from "next/font/google";
 import { person } from "@/lib/content";
+import { PREFS_INIT_SCRIPT } from "@/lib/prefs-script";
+import { assertContentValid } from "@/lib/validate-content";
 import SmoothScroll from "@/components/motion/smooth-scroll";
-import Preloader from "@/components/motion/preloader";
-import Cursor from "@/components/motion/cursor";
 import PageTransition from "@/components/motion/page-transition";
+import Backdrop from "@/components/three/backdrop";
+import CommandPalette from "@/components/command-palette";
+import Toaster from "@/components/ui/toaster";
 import "./globals.css";
+import { siteUrl } from "@/lib/site-url";
+
+// Fails the build if anything in lib/content.ts, lib/media.ts or
+// lib/architecture.ts breaks its schema.
+assertContentValid();
 
 /*
   next/font self-hosts and preloads these at build time with size-adjusted
   fallback metrics, so there's no layout shift as they swap in.
 */
-const instrument = Instrument_Serif({
-  variable: "--font-instrument",
+const fraunces = Fraunces({
+  variable: "--font-fraunces",
   subsets: ["latin"],
-  weight: ["400"],
+  axes: ["opsz", "SOFT", "WONK"],
   style: ["normal", "italic"],
   display: "swap",
 });
@@ -32,10 +40,7 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  // Set NEXT_PUBLIC_SITE_URL to the custom domain at deploy time.
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
-  ),
+  metadataBase: new URL(siteUrl),
   title: {
     default: `${person.name} — Software & Data`,
     template: `%s · ${person.shortName}`,
@@ -50,21 +55,36 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
+    // suppressHydrationWarning: the inline script below sets data-theme and
+    // data-motion on this element before React hydrates it.
     <html
       lang="en"
-      className={`${instrument.variable} ${archivo.variable} ${jetbrains.variable} h-full`}
+      className={`${fraunces.variable} ${archivo.variable} ${jetbrains.variable} h-full`}
+      suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col bg-paper text-ink">
+      <head>
+        {/* Applies the saved theme and motion choice before first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: PREFS_INIT_SCRIPT }} />
+        {/* Without JavaScript, hide the boxes reserved for client-only
+            islands and show their server-rendered equivalents instead. */}
+        <noscript>
+          <style>{`.js-only{display:none!important}.no-js-show{display:block!important}`}</style>
+        </noscript>
+      </head>
+      <body className="flex min-h-full flex-col text-ink">
+        {/* The first focusable element on every page. */}
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:bg-card focus:px-4 focus:py-2 focus:rounded-lg focus:border focus:border-rule"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[90] focus:rounded-lg focus:border focus:border-rule focus:bg-card focus:px-4 focus:py-2"
         >
-          Skip to content
+          Skip to main content
         </a>
+        <Backdrop />
         <SmoothScroll />
-        <Preloader />
-        <Cursor />
         <PageTransition>{children}</PageTransition>
+        <CommandPalette />
+        <Toaster />
+        <div aria-hidden className="grain" />
       </body>
     </html>
   );
