@@ -470,10 +470,11 @@ export default function Avatar({
           }}
         >
           <motion.g style={{ y: breathY, scaleY: breathScale, originX: 0.5, originY: 1 }}>
-            {/* Raised slightly so the body's neck tucks under the head's chin — a
-                butt-joint between two alpha edges leaves a visible seam, and the
-                torso moves independently, which would open it further. */}
-            <image href="/avatar/body.webp" x="0" y="-12" width="1000" height="1200" />
+            {/* Lowered 8 units from the art's own position for a longer neck.
+                The body's neck is extended upward behind the chin by the build
+                (see "join the neck" in scripts/build-avatar.mjs), so the two
+                layers still overlap even when the head lifts. */}
+            <image href="/avatar/body.webp" x="0" y="8" width="1000" height="1200" />
           </motion.g>
         </motion.g>
 
